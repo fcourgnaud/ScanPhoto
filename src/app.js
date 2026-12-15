@@ -7,7 +7,7 @@ const $ = (id) => document.getElementById(id);
 const video = $('video');
 
 // ---------- Réglages (gardés dans le navigateur) ----------
-const SETTINGS_KEY = 'scan-photo-settings';
+const SETTINGS_KEY = 'scan-photo-settings-v2'; // v2 : nouveaux seuils (mesure par cases)
 const settings = {
   ...DEFAULTS,
   sound: true,

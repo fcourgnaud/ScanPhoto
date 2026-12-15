@@ -92,3 +92,27 @@ test('attend la durée de stabilité avant de capturer', () => {
   assert.equal(rs.at(-1).state, STATES.SETTLING);
   assert.equal(captures(run(w, () => photo(4), 300, 1400)), 1);
 });
+
+// Petite photo (9×13 vue à 23 cm : ~16 % de l'image) sur fond noir.
+function smallPhoto(seed) {
+  const f = new Uint8Array(N).fill(25);
+  for (let y = 18; y < 33; y++) {
+    for (let x = 22; x < 42; x++) f[y * 64 + x] = 60 + ((x * seed + y * (seed + 5)) % 7) * 28;
+  }
+  return f;
+}
+
+test('échange de deux petites photos : chacune est prise une fois', () => {
+  const w = new SceneWatcher();
+  w.setEmptyReference(plain(25));
+  let t = 0;
+  let rs = run(w, (k) => noisy(plain(25), 2, k), 1500, t); t += 1500;
+  assert.equal(captures(rs), 0);
+  rs = run(w, (k) => noisy(smallPhoto(3), 2, k), 2500, t); t += 2500;
+  assert.equal(captures(rs), 1, 'petite photo A');
+  rs = run(w, (k) => smallPhoto(k / 100 + 20), 600, t); t += 600; // main
+  rs = run(w, (k) => noisy(smallPhoto(8), 2, k), 2500, t); t += 2500;
+  assert.equal(captures(rs), 1, 'petite photo B');
+  rs = run(w, (k) => noisy(plain(25), 2, k), 2000, t);
+  assert.equal(captures(rs), 0);
+});

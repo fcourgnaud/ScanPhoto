@@ -1,16 +1,17 @@
 // Logique de détection, sans dépendance au navigateur (testable avec Node).
 //
 // On travaille sur des images minuscules en niveaux de gris (ex. 64x48).
-// Trois mesures, chacune = écart moyen absolu entre deux images, après avoir
-// retiré la luminosité moyenne de chacune (pour ignorer l'auto-exposition) :
+// Trois mesures, chacune = écart moyen absolu dans la case de la grille qui
+// a le plus changé, après avoir retiré la luminosité moyenne de chaque image
+// (pour ignorer l'auto-exposition) :
 //   - mouvement : image actuelle vs image précédente
 //   - présence  : image actuelle vs réceptacle vide (référence)
 //   - changement: image actuelle vs dernière photo capturée
 
 export const DEFAULTS = {
-  motionThreshold: 4,    // au-dessus : quelque chose bouge (main, photo qu'on pose)
-  presenceThreshold: 12, // au-dessus : il y a une photo dans le réceptacle
-  changeThreshold: 12,   // au-dessus : ce n'est plus la photo déjà capturée
+  motionThreshold: 6,    // au-dessus : quelque chose bouge (main, photo qu'on pose)
+  presenceThreshold: 20, // au-dessus : il y a une photo dans le réceptacle
+  changeThreshold: 20,   // au-dessus : ce n'est plus la photo déjà capturée
   stableMs: 1000,        // durée d'immobilité avant la prise
 };
 
@@ -28,6 +29,31 @@ export function diff(a, b) {
   let s = 0;
   for (let i = 0; i < a.length; i++) s += Math.abs(a[i] - ma - (b[i] - mb));
   return s / a.length;
+}
+
+// Écart maximal parmi les cases d'une grille (8×6 cases de 8×8 pixels pour
+// une image 64×48). Une petite photo (9×13 vue de loin) ou un échange entre
+// deux petites photos pèse peu dans la moyenne de toute l'image, mais
+// beaucoup dans les cases qu'elle couvre.
+export function blockDiff(a, b, width = 64, cell = 8) {
+  if (!a || !b || a.length !== b.length) return Infinity;
+  const height = a.length / width;
+  const ma = mean(a);
+  const mb = mean(b);
+  let best = 0;
+  for (let cy = 0; cy + cell <= height; cy += cell) {
+    for (let cx = 0; cx + cell <= width; cx += cell) {
+      let s = 0;
+      for (let y = cy; y < cy + cell; y++) {
+        for (let x = cx; x < cx + cell; x++) {
+          const i = y * width + x;
+          s += Math.abs(a[i] - ma - (b[i] - mb));
+        }
+      }
+      best = Math.max(best, s / (cell * cell));
+    }
+  }
+  return best;
 }
 
 // Convertit des pixels RGBA (ImageData.data) en niveaux de gris.
@@ -75,10 +101,10 @@ export class SceneWatcher {
 
   update(frame, now) {
     const { motionThreshold, presenceThreshold, changeThreshold, stableMs } = this.opts;
-    const motion = this.prev ? diff(frame, this.prev) : Infinity;
+    const motion = this.prev ? blockDiff(frame, this.prev) : Infinity;
     this.prev = frame;
-    const presence = this.empty ? diff(frame, this.empty) : 0;
-    const change = this.last ? diff(frame, this.last) : Infinity;
+    const presence = this.empty ? blockDiff(frame, this.empty) : 0;
+    const change = this.last ? blockDiff(frame, this.last) : Infinity;
     const r = { motion, presence, change, state: null, progress: 0 };
 
     if (!this.empty) {
