@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101418">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Scan photo</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="camera-view">
+  <video id="video" playsinline muted autoplay></video>
+  <div id="flash"></div>
+
+  <header class="top">
+    <div id="status" class="pill">Démarrage…</div>
+    <button id="btn-gallery" class="counter" aria-label="Voir les scans"><img id="last-thumb" alt=""><span id="count">0</span></button>
+  </header>
+
+  <div id="ring" hidden><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44"/><circle id="ring-bar" cx="50" cy="50" r="44"/></svg></div>
+
+  <div id="start" class="sheet">
+    <h1>Scan photo</h1>
+    <p>Fixe le téléphone au-dessus du réceptacle, objectif vers le bas, puis lance la caméra.</p>
+    <button id="btn-start" class="primary">Lancer la caméra</button>
+    <label class="secondary file">Ou importer des photos<input id="file-input" type="file" accept="image/*" multiple></label>
+    <p id="start-error" class="error" hidden></p>
+  </div>
+
+  <footer class="bottom" hidden id="controls">
+    <button id="btn-calibrate">Réceptacle vide</button>
+    <button id="btn-pause">Pause</button>
+    <button id="btn-shoot" aria-label="Prendre maintenant" class="shutter"></button>
+    <button id="btn-settings">Réglages</button>
+  </footer>
+
+  <section id="debug" hidden>
+    <span>mouvement <b id="m-motion">–</b></span>
+    <span>présence <b id="m-presence">–</b></span>
+    <span>changement <b id="m-change">–</b></span>
+  </section>
+</main>
+
+<dialog id="settings">
+  <form method="dialog">
+    <h2>Réglages</h2>
+    <label>Immobilité avant la prise <output id="o-stableMs"></output>
+      <input type="range" id="stableMs" min="300" max="3000" step="100"></label>
+    <label>Seuil de mouvement <output id="o-motionThreshold"></output>
+      <input type="range" id="motionThreshold" min="1" max="15" step="0.5"></label>
+    <label>Seuil de présence d'une photo <output id="o-presenceThreshold"></output>
+      <input type="range" id="presenceThreshold" min="3" max="40" step="1"></label>
+    <label>Seuil de nouvelle photo <output id="o-changeThreshold"></output>
+      <input type="range" id="changeThreshold" min="3" max="40" step="1"></label>
+    <label class="check"><input type="checkbox" id="sound"> Son à chaque prise</label>
+    <label class="check"><input type="checkbox" id="retouchOn"> Retouche automatique</label>
+    <label class="check"><input type="checkbox" id="showDebug"> Afficher les mesures</label>
+    <p class="hint">Les mesures s'affichent en bas de l'écran : règle les seuils entre la valeur « au repos » et la valeur quand tu changes de photo.</p>
+    <button class="primary">Fermer</button>
+  </form>
+</dialog>
+
+<dialog id="gallery">
+  <div class="gal-head">
+    <h2>Scans <span id="gal-count"></span></h2>
+    <button id="btn-close-gallery">Fermer</button>
+  </div>
+  <div class="gal-actions">
+    <button id="btn-zip" class="primary">Tout télécharger (.zip)</button>
+    <button id="btn-share">Partager / Photos</button>
+    <button id="btn-clear" class="danger">Tout effacer</button>
+  </div>
+  <p id="gal-msg" class="hint"></p>
+  <div id="grid"></div>
+</dialog>
+
+<dialog id="viewer">
+  <img id="viewer-img" alt="Scan">
+  <div class="gal-actions">
+    <button id="btn-toggle">Voir l'original</button>
+    <button id="btn-dl-one">Télécharger</button>
+    <button id="btn-delete" class="danger">Supprimer</button>
+    <button id="btn-close-viewer" class="primary">Fermer</button>
+  </div>
+</dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/@techstark/opencv-js@4.12.0-release.1/dist/opencv.js" async id="cv-script"></script>
+<script type="module" src="src/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "scan-photo",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Scan automatique de photos papier avec un téléphone",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "start": "npx --yes http-server -p 8080 -c-1 ."
+  },
+  "devDependencies": {
+    "@techstark/opencv-js": "^4.12.0-release.1"
+  }
+}
