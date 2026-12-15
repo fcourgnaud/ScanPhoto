@@ -65,8 +65,58 @@ function bestQuad(cv, bin, minArea) {
   return best;
 }
 
-// Trouve les coins de la photo dans `src` (cv.Mat RGBA). Renvoie null si rien.
-export function findPhotoCorners(cv, src) {
+// Méthode 1 : comparaison avec l'image du réceptacle vide (même cadrage).
+// Tout ce qui a changé = la photo, quelle que soit sa taille, et les bords
+// du réceptacle s'annulent. `emptyGray` : cv.Mat niveaux de gris, n'importe
+// quelle taille du moment que le cadrage est le même que `src`.
+export function findByDifference(cv, src, emptyGray, { minFrac = 0.02 } = {}) {
+  const maxSide = 900;
+  const scale = Math.min(1, maxSide / Math.max(src.cols, src.rows));
+  const size = new cv.Size(Math.round(src.cols * scale), Math.round(src.rows * scale));
+  const gray = new cv.Mat();
+  const ref = new cv.Mat();
+  cv.resize(src, gray, size, 0, 0, cv.INTER_AREA);
+  cv.cvtColor(gray, gray, cv.COLOR_RGBA2GRAY);
+  cv.resize(emptyGray, ref, size, 0, 0, cv.INTER_AREA);
+  cv.GaussianBlur(gray, gray, new cv.Size(7, 7), 0);
+  cv.GaussianBlur(ref, ref, new cv.Size(7, 7), 0);
+  const d = new cv.Mat();
+  cv.absdiff(gray, ref, d);
+  const bin = new cv.Mat();
+  cv.threshold(d, bin, 22, 255, cv.THRESH_BINARY);
+  const k = cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(9, 9));
+  cv.morphologyEx(bin, bin, cv.MORPH_CLOSE, k);
+  cv.morphologyEx(bin, bin, cv.MORPH_OPEN, k);
+  // Rebouche l'intérieur : une photo dont certaines zones ressemblent au fond
+  // reste un bloc plein.
+  const filled = cv.Mat.zeros(bin.rows, bin.cols, cv.CV_8UC1);
+  const contours = new cv.MatVector();
+  const hier = new cv.Mat();
+  cv.findContours(bin, contours, hier, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE);
+  let bestIdx = -1, bestArea = size.width * size.height * minFrac;
+  for (let i = 0; i < contours.size(); i++) {
+    const a = cv.contourArea(contours.get(i));
+    if (a > bestArea) { bestArea = a; bestIdx = i; }
+  }
+  let quad = null;
+  if (bestIdx >= 0) {
+    // Enveloppe convexe : comble les encoches là où la photo ressemble au fond.
+    const hull = new cv.Mat();
+    cv.convexHull(contours.get(bestIdx), hull, false, true);
+    const hv = new cv.MatVector();
+    hv.push_back(hull);
+    cv.drawContours(filled, hv, 0, new cv.Scalar(255), cv.FILLED);
+    hull.delete();
+    hv.delete();
+    quad = bestQuad(cv, filled, size.width * size.height * minFrac);
+  }
+  [gray, ref, d, bin, k, filled, contours, hier].forEach((m) => m.delete());
+  if (!quad) return null;
+  return orderCorners(quad.map((p) => ({ x: p.x / scale, y: p.y / scale })));
+}
+
+// Méthode 2 : contours de la photo dans `src` seule (cv.Mat RGBA). Null si rien.
+export function findPhotoCorners(cv, src, { minFrac = 0.03 } = {}) {
   const maxSide = 900;
   const scale = Math.min(1, maxSide / Math.max(src.cols, src.rows));
   const small = new cv.Mat();
@@ -74,7 +124,7 @@ export function findPhotoCorners(cv, src) {
   const gray = new cv.Mat();
   cv.cvtColor(small, gray, cv.COLOR_RGBA2GRAY);
   cv.GaussianBlur(gray, gray, new cv.Size(5, 5), 0);
-  const minArea = small.cols * small.rows * 0.15;
+  const minArea = small.cols * small.rows * minFrac;
   const maxArea = small.cols * small.rows * 0.98;
   const kernel = cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(5, 5));
 
@@ -174,8 +224,11 @@ export function autoColor(px, { wbStrength = 0.7, lowPct = 0.005, highPct = 0.99
 }
 
 // Pipeline complet. Renvoie { mat, corners, found }.
+// options.emptyGray : image du réceptacle vide (même cadrage), si disponible.
 export function retouch(cv, src, options = {}) {
-  const corners = options.corners || findPhotoCorners(cv, src);
+  let corners = options.corners || null;
+  if (!corners && options.emptyGray) corners = findByDifference(cv, src, options.emptyGray);
+  if (!corners) corners = findPhotoCorners(cv, src);
   const mat = corners ? unwarp(cv, src, corners) : src.clone();
   if (options.color !== false) autoColor(mat.data);
   return { mat, corners, found: !!corners };

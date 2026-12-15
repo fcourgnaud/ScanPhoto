@@ -1,7 +1,7 @@
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { findPhotoCorners, unwarp, autoColor, orderCorners, retouch } from '../src/retouch.js';
+import { findPhotoCorners, findByDifference, unwarp, autoColor, orderCorners, retouch } from '../src/retouch.js';
 
 const require = createRequire(import.meta.url);
 let cv;
@@ -94,4 +94,58 @@ test('autoColor ne casse pas une image uniforme', () => {
   const px = new Uint8ClampedArray(400).fill(128);
   autoColor(px);
   assert.ok(px.every((v, i) => i % 4 === 3 || Math.abs(v - 128) < 3));
+});
+
+// Réceptacle réaliste : fond noir mat entouré d'un cadre plus clair (le support).
+function holderScene(photoCorners, { photoDark = false } = {}) {
+  const W = 1600, H = 1200;
+  const img = new cv.Mat(H, W, cv.CV_8UC4, new cv.Scalar(150, 150, 150, 255));
+  cv.rectangle(img, new cv.Point(120, 80), new cv.Point(1480, 1120), new cv.Scalar(25, 25, 28, 255), cv.FILLED);
+  const empty = new cv.Mat();
+  cv.cvtColor(img, empty, cv.COLOR_RGBA2GRAY);
+  if (photoCorners) {
+    const s = scene({ W, H, corners: photoCorners, bg: [0, 0, 0] });
+    // Colle la photo (pixels non noirs) sur le réceptacle.
+    for (let i = 0; i < s.data.length; i += 4) {
+      if (s.data[i] + s.data[i + 1] + s.data[i + 2] > 0) {
+        for (let c = 0; c < 3; c++) img.data[i + c] = photoDark ? Math.min(s.data[i + c], 60) : s.data[i + c];
+      }
+    }
+    s.delete();
+  }
+  return { img, empty };
+}
+const rectAt = (x, y, w, h, tilt = 0) => [
+  { x, y }, { x: x + w, y: y + tilt }, { x: x + w - tilt, y: y + h + tilt }, { x: x - tilt, y: y + h },
+];
+const maxErr = (a, b) => Math.max(...a.map((p, i) => Math.hypot(p.x - b[i].x, p.y - b[i].y)));
+
+for (const [name, corners] of [
+  ['petite photo (9×13)', rectAt(560, 400, 470, 330, 12)],
+  ['photo moyenne (10×15)', rectAt(450, 330, 700, 480, -15)],
+  ['grande photo (15×20) qui remplit le réceptacle', rectAt(160, 120, 1280, 960, 8)],
+]) {
+  test(`réceptacle vide comme référence : ${name}`, () => {
+    const { img, empty } = holderScene(corners);
+    const found = retouch(cv, img, { emptyGray: empty, color: false });
+    assert.ok(found.found, 'coins trouvés');
+    const err = maxErr(found.corners, corners);
+    assert.ok(err < 15, `erreur ${err.toFixed(1)} px`);
+    [img, empty, found.mat].forEach((m) => m.delete());
+  });
+}
+
+test('photo sombre sur fond noir : retrouvée grâce à la référence', () => {
+  const corners = rectAt(500, 380, 600, 420, 10);
+  const { img, empty } = holderScene(corners, { photoDark: true });
+  const { found, corners: c, mat } = retouch(cv, img, { emptyGray: empty, color: false });
+  assert.ok(found);
+  assert.ok(maxErr(c, corners) < 20, `erreur ${maxErr(c, corners).toFixed(1)}`);
+  [img, empty, mat].forEach((m) => m.delete());
+});
+
+test('sans photo : rien de trouvé par différence', () => {
+  const { img, empty } = holderScene(null);
+  assert.equal(findByDifference(cv, img, empty), null);
+  [img, empty].forEach((m) => m.delete());
 });

@@ -16,7 +16,7 @@ Les scans restent dans le navigateur du téléphone. Depuis la galerie : **Tout 
 
 1. Ouvre la page en **https** dans Safari (iPhone) ou Chrome (Android).
 2. Fixe le téléphone à plat au-dessus du réceptacle, objectif vers le bas.
-3. **Lancer la caméra**, puis, réceptacle vide, touche **Réceptacle vide** (à refaire si la lumière change).
+3. **Lancer la caméra**, puis, réceptacle vide, touche **Réceptacle vide** (à refaire si la lumière change ou si le téléphone bouge). L'app garde cette image et la compare à chaque scan : tout ce qui a changé, c'est la photo. C'est ce qui lui permet de recadrer **tous les formats à la même hauteur**, du 9×13 au 15×20.
 4. Pose une photo, retire la main : bip, flash, c'est enregistré. Change de photo, etc.
 5. Le bouton blanc force une prise ; **Pause** arrête la détection.
 

@@ -61,6 +61,7 @@ async function startCamera() {
       facingMode: { ideal: 'environment' },
       width: { ideal: 4096 },
       height: { ideal: 3072 },
+      aspectRatio: { ideal: 4 / 3 }, // 4:3 = tout le capteur, champ le plus large
     },
   });
   video.srcObject = stream;
@@ -189,7 +190,15 @@ async function processImage(img) {
     try {
       const { cv } = await loadCv();
       const src = cv.matFromImageData(ctx.getImageData(0, 0, w, h));
-      const res = retouch(cv, src);
+      let emptyGray = null;
+      if (emptyRef && Math.abs(emptyRef.width / emptyRef.height - w / h) < 0.01) {
+        const e = cv.matFromImageData(emptyRef.getContext('2d').getImageData(0, 0, emptyRef.width, emptyRef.height));
+        emptyGray = new cv.Mat();
+        cv.cvtColor(e, emptyGray, cv.COLOR_RGBA2GRAY);
+        e.delete();
+      }
+      const res = retouch(cv, src, { emptyGray });
+      emptyGray?.delete();
       found = res.found;
       const out = document.createElement('canvas');
       out.width = res.mat.cols;
@@ -401,8 +410,28 @@ $('file-input').addEventListener('change', async (e) => {
   if (files.length) openGallery();
 });
 
-$('btn-calibrate').addEventListener('click', () => {
+// Image du réceptacle vide, prise comme une vraie photo (même cadrage) :
+// la retouche compare chaque scan à elle pour trouver la photo, quelle que
+// soit sa taille.
+let emptyRef = null;
+$('btn-calibrate').addEventListener('click', async () => {
+  if (busy) return;
+  busy = true;
   watcher.setEmptyReference(grabSmall());
+  setStatus('Mémorisation du réceptacle…', 'work');
+  try {
+    const img = await grabFull();
+    const k = Math.min(1, 1200 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.width * k);
+    c.height = Math.round(img.height * k);
+    c.getContext('2d', { willReadFrequently: true }).drawImage(img, 0, 0, c.width, c.height);
+    emptyRef = c;
+  } catch (e) {
+    emptyRef = null;
+  }
+  watcher.setEmptyReference(grabSmall());
+  busy = false;
   setStatus('Réceptacle mémorisé. Pose une photo', STATES.EMPTY);
 });
 $('btn-pause').addEventListener('click', () => {
