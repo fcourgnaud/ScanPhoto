@@ -1,60 +1,53 @@
-# Support de scan imprimable (Bambu Lab, plateau 256 × 256)
+# Support de scan imprimable (hauteur unique, Bambu Lab H2C)
 
 ![Aperçu](apercu.png)
 
-Le téléphone est posé **à plat, écran vers le haut**, sur un plateau percé d'une fenêtre ; l'objectif
-regarde la photo à travers la fenêtre. Quatre montants empilables règlent la hauteur. La photo est
-posée dans un logement sombre ; des cadres d'adaptation centrent les petits formats.
+Une seule hauteur pour tous les formats, du 9×13 au 15×20 : la photo se pose à peu près au
+centre de la base noire, et l'app la trouve et la recadre. Le téléphone est posé **à plat,
+écran vers le haut**, sur un plateau percé d'une fenêtre : l'objectif filme à travers, et le bloc
+photo se loge dans la fenêtre, donc le téléphone reste à plat.
 
 ## Pièces (dossier `stl/`)
 
-| Fichier | Qté | Matière conseillée | Rôle |
+| Fichier | Qté | Matière | Dimensions |
 |---|---|---|---|
-| `base.stl` (250 × 200 mm) | 1 | PLA **noir mat** | Logement 15×20 + tenons des montants |
-| `cadre_10x15.stl` | 1 | PLA noir mat | Centre une photo 10×15 (format standard) |
-| `cadre_9x13.stl`, `cadre_13x18.stl` | au besoin | PLA noir mat | Autres formats. 15×20 : sans cadre |
-| `montant_100.stl`, `montant_50.stl` | 4 de chaque | n'importe | Montants (empiler) |
-| `montant_25.stl`, `montant_10.stl` | 4 au besoin | n'importe | Réglage fin de la hauteur |
-| `plateau_tel.stl` (254 × 200 mm) | 1 | n'importe | Porte le téléphone |
-| `butee.stl` | 3 ou 4 | n'importe | Calent le téléphone dans la grille de trous |
+| `base.stl` | 1 | PLA **noir mat** | 300 × 244 × 4 mm (+ tenons) |
+| `montant.stl` | 4 | au choix | Ø22 × 228 mm, imprimé debout |
+| `plateau_tel.stl` | 1 | au choix | 300 × 244 mm, déjà retourné pour l'impression |
+| `butee.stl` | 3 ou 4 | au choix | calent le téléphone dans la grille de trous |
 
-Le fond **noir mat** autour de la photo est important : l'app trouve les bords de la photo par contraste.
+Impression : 0,2 mm, 3 parois, 15 % de remplissage, **sans supports**. Toutes les pièces tiennent
+sur le plateau de la H2C en buse unique (≤ 300 mm). Le dessus de la base doit rester **uni**
+(pas de texte, pas de motif) : c'est le fond que l'app compare d'un scan à l'autre.
 
-Impression : 0,2 mm, 3 parois, 15 % de remplissage, **sans supports**. Toutes les pièces sont déjà
-orientées pour l'impression (le plateau téléphone s'imprime face du dessus contre le plateau).
-Les pièces de 250 mm ne passent pas sur une A1 mini (180 mm).
+## Hauteur choisie : 230 mm (dessus de la photo → dos du téléphone)
 
-## Hauteur
+Hypothèse : objectif principal standard (24 à 26 mm équivalent) → champ ≈ 1,33 H × 1,0 H en 4:3,
+1,33 H × 0,75 H si Safari donne un flux 16:9.
 
-`H` (dessus de la photo → dos du téléphone) = somme des montants d'une pile + 12 mm.
-L'objectif est environ 1 à 3 mm plus haut (bloc photo dans la fenêtre).
+| | Champ à 230 mm | 15×20 | 9×13 |
+|---|---|---|---|
+| Flux 4:3 | 306 × 230 mm | marge ~5 cm / 4 cm | ~16 % de l'image |
+| Flux 16:9 | 306 × 172 mm | marge ~5 cm / 1 cm | ~21 % de l'image |
 
-Calcul pour un objectif principal « 24–26 mm » (champ ≈ 1,33 H × 1,0 H en 4:3),
-pour que la photo occupe ~70 % de l'image :
-
-| Format | Pile par montant | H |
-|---|---|---|
-| 9×13 | 100 + 10 | 122 mm |
-| **10×15** | **100 + 50** | **162 mm** |
-| 13×18 | 100 + 50 + 25 | 187 mm |
-| 15×20 | 100 + 50 + 25 + 10 + 10 | 207 mm |
-
-Si l'image est floue (certains iPhone Pro ne font pas la mise au point en dessous de ~20 cm
-avec l'objectif principal), ajouter un montant de 25.
+Environ 13 pixels par mm (≈ 330 dpi) en 12 Mpx, quel que soit le format. 230 mm est au-dessus de
+la distance minimale de mise au point des iPhone Pro (~20 cm). La hauteur est un paramètre (`H`)
+de `support_scan.scad` si un téléphone demande autre chose.
 
 ## Montage et réglage
 
-1. Poser le cadre du format voulu dans le logement de la base (encoches pour le retirer).
-2. Empiler les montants sur les tenons de la base, coiffer avec le plateau téléphone.
-3. Ouvrir l'app, lancer la caméra, poser le téléphone écran vers le haut, l'objectif au-dessus
-   de la fenêtre (le bloc photo tombe dans la fenêtre, le téléphone reste à plat).
-   Le côté long du téléphone va dans le sens du côté long de la photo.
-4. Déplacer le téléphone jusqu'à voir la photo centrée, puis piquer 3 butées dans la grille contre
+1. Emboîter les 4 montants sur les tenons de la base, puis le plateau sur les montants.
+   Une fois le réglage validé, une goutte de colle dans chaque emboîtement rend l'ensemble rigide
+   (si le téléphone bouge après la calibration, il faut recalibrer).
+2. Ouvrir l'app, lancer la caméra, poser le téléphone écran vers le haut, objectif au-dessus de la
+   fenêtre, côté long du téléphone dans le sens de la longueur de la base.
+3. Glisser le téléphone jusqu'à ce que l'image soit centrée sur la base, puis piquer 3 butées contre
    ses bords. Une butée retournée décale sa face de 5 mm.
-5. Retirer la photo et toucher **Réceptacle vide** (à refaire après un changement de cadre).
-6. Éclairer **de côté** (les faces avant et arrière sont ouvertes pour ça).
+4. Base vide, toucher **Réceptacle vide**.
+5. Poser les photos à peu près au centre (encoches en V au bord de la base = axes). Éclairer **de côté** :
+   l'avant et l'arrière sont ouverts.
 
 ## Modifier
 
-`support_scan.scad` est paramétrique (OpenSCAD) : jeu d'emboîtement, formats, tailles de fenêtre,
-entraxes. Choisir `piece`, F6, exporter en STL.
+`support_scan.scad` est paramétrique (OpenSCAD) : hauteur `H`, jeu d'emboîtement, fenêtre, entraxes.
+Choisir `piece`, F6, exporter en STL.
