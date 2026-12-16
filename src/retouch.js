@@ -246,11 +246,19 @@ export function plausible(corners) {
 // Renvoie { mat, corners, found, params, why }.
 export function retouch(cv, src, options = {}) {
   let corners = options.corners || null;
-  if (!corners && options.emptyGray) corners = findByDifference(cv, src, options.emptyGray);
-  if (!corners || !plausible(corners)) corners = findPhotoCorners(cv, src);
+  let method = corners ? 'coins connus' : null;
+  if (!corners && options.emptyGray) {
+    corners = findByDifference(cv, src, options.emptyGray);
+    method = 'différence avec le réceptacle vide';
+  }
+  if (!corners || !plausible(corners)) {
+    corners = findPhotoCorners(cv, src);
+    method = 'contours';
+  }
   if (corners && !plausible(corners)) corners = null;
+  if (!corners) method = 'aucun bord trouvé';
   const mat = corners ? unwarp(cv, src, corners) : src.clone();
-  if (options.color === false) return { mat, corners, found: !!corners, params: null, why: [] };
+  if (options.color === false) return { mat, corners, found: !!corners, method, params: null, why: [] };
 
   let params = { ...MANUAL_DEFAULTS, ...(options.params || {}) };
   let why = [];
@@ -273,5 +281,5 @@ export function retouch(cv, src, options = {}) {
   autoColor(mat.data, { wbStrength: params.wb, levels: params.levels });
   saturate(mat.data, params.saturation);
   denoiseSharpen(cv, mat, params, Math.max(mat.cols, mat.rows) / 3000);
-  return { mat, corners, found: !!corners, params, why };
+  return { mat, corners, found: !!corners, method, params, why };
 }

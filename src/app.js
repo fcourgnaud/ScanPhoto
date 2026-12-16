@@ -202,7 +202,7 @@ async function runRetouch(canvas, extra = {}) {
     out.height = res.mat.rows;
     out.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(res.mat.data), res.mat.cols, res.mat.rows), 0, 0);
     res.mat.delete();
-    return { blob: await toJpeg(out, 0.92), found: res.found, corners: res.corners, params: res.params, why: res.why };
+    return { blob: await toJpeg(out, 0.92), found: res.found, corners: res.corners, method: res.method, params: res.params, why: res.why, usedRef: !!emptyGray };
   } finally {
     src.delete();
     emptyGray?.delete();
@@ -236,7 +236,11 @@ async function processImage(img) {
   if (settings.retouchOn) {
     try {
       const r = await runRetouch(c, { emptyRef });
-      Object.assign(scan, { retouched: r.blob, found: r.found, corners: r.corners, params: r.params, why: r.why });
+      Object.assign(scan, { retouched: r.blob, found: r.found, corners: r.corners, method: r.method, params: r.params, why: r.why });
+      // Diagnostic : image du réceptacle vide utilisée (ou pourquoi elle ne l'a pas été).
+      scan.refNote = !emptyRef ? 'pas de calibration' : r.usedRef ? 'utilisée' : 'ignorée : cadrage différent (' +
+        `${emptyRef.width}×${emptyRef.height} contre ${w}×${h})`;
+      if (emptyRef) scan.emptyRef = await toJpeg(emptyRef, 0.85);
     } catch (e) {
       console.error('Retouche impossible', e);
     }
@@ -365,18 +369,53 @@ function download(blob, name) {
   }, 1000);
 }
 
+// Original réduit avec le contour détecté dessiné dessus.
+async function diagnosticImage(s) {
+  const img = await createImageBitmap(s.original);
+  const k = Math.min(1, 1400 / Math.max(img.width, img.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(img.width * k);
+  c.height = Math.round(img.height * k);
+  const ctx = c.getContext('2d');
+  ctx.drawImage(img, 0, 0, c.width, c.height);
+  img.close();
+  if (s.corners) {
+    ctx.strokeStyle = '#00ff66';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    s.corners.forEach((p, i) => (i ? ctx.lineTo(p.x * k, p.y * k) : ctx.moveTo(p.x * k, p.y * k)));
+    ctx.closePath();
+    ctx.stroke();
+    ctx.fillStyle = '#ff2e7e';
+    for (const p of s.corners) ctx.fillRect(p.x * k - 6, p.y * k - 6, 12, 12);
+  }
+  const lines = [`Méthode : ${s.method || 'inconnue'}`, `Réceptacle vide : ${s.refNote || 'inconnu'}`, `Image : ${s.w}×${s.h}`];
+  ctx.font = '22px system-ui, sans-serif';
+  ctx.fillStyle = '#000a';
+  ctx.fillRect(0, 0, c.width, 34 * lines.length + 12);
+  ctx.fillStyle = '#fff';
+  lines.forEach((t, i) => ctx.fillText(t, 12, 34 * (i + 1)));
+  return toJpeg(c, 0.85);
+}
+
 async function zipAll() {
   const scans = await listScans();
   if (!scans.length) return;
   $('gal-msg').textContent = 'Préparation du zip…';
   const files = [];
+  const bytes = async (b) => new Uint8Array(await b.arrayBuffer());
   for (const s of scans) {
     const base = fileBase(s);
-    files.push({ name: `retouchees/${base}.jpg`, data: new Uint8Array(await s.retouched.arrayBuffer()) });
-    files.push({ name: `originales/${base}.jpg`, data: new Uint8Array(await s.original.arrayBuffer()) });
+    files.push({ name: `retouchees/${base}.jpg`, data: await bytes(s.retouched) });
+    files.push({ name: `originales/${base}.jpg`, data: await bytes(s.original) });
+    files.push({ name: `diagnostic/${base}-contour.jpg`, data: await bytes(await diagnosticImage(s)) });
+    if (s.emptyRef) files.push({ name: `diagnostic/${base}-receptacle-vide.jpg`, data: await bytes(s.emptyRef) });
   }
+  files.push({ name: 'diagnostic/infos.json', data: new TextEncoder().encode(JSON.stringify(scans.map((s) => ({
+    fichier: fileBase(s), methode: s.method, receptacleVide: s.refNote, coins: s.corners, taille: [s.w, s.h], reglages: s.params, analyse: s.why,
+  })), null, 2)) });
   download(new Blob([makeZip(files)], { type: 'application/zip' }), `scans-${Date.now()}.zip`);
-  $('gal-msg').textContent = `${scans.length} scans dans le zip.`;
+  $('gal-msg').textContent = `${scans.length} scans dans le zip (avec un dossier diagnostic).`;
 }
 
 async function shareAll() {
@@ -455,7 +494,7 @@ function bindRetouchSettings() {
 async function reRetouch(scan) {
   const c = await blobToCanvas(scan.original);
   const r = await runRetouch(c, { corners: scan.corners });
-  return { ...scan, retouched: r.blob, found: r.found, corners: r.corners, params: r.params, why: r.why };
+  return { ...scan, retouched: r.blob, found: r.found, corners: r.corners, method: r.method, params: r.params, why: r.why };
 }
 
 async function previewLast() {
