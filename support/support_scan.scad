@@ -14,7 +14,7 @@ jeu = 0.2;              // jeu d'emboîtement par côté (tenons, douilles, ergo
 // H = 230 : le 15x20 (203 x 152) tient avec ~1 cm de marge même en 16:9 (champ 306 x 172),
 // et on reste au-dessus de la distance minimale de mise au point des iPhone Pro (~20 cm).
 // Le 9x13 couvre alors ~16 % de l'image en 4:3 (~21 % en 16:9). Résolution ≈ 13 px/mm (~330 dpi) en 12 Mpx.
-H = 230;                // dessus de la photo -> dos du téléphone
+H = 230;                // dessus de la photo -> dos du téléphone. 300 : 15x20 vertical même en 16:9 (montant_H300.stl)
 champ_x = 1.33 * H;     // ~306 (le long du téléphone)
 champ_y = 0.75 * H;     // ~172 (cas 16:9, le plus serré)
 
