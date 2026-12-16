@@ -52,4 +52,12 @@ Depuis la galerie, **Créer l'album** :
 - l'app indique la résolution d'impression de chaque page (il faut 250 à 300 dpi pour un résultat net) ;
 - **Exporter en PDF** : une page par page du livre, 300 dpi, avec 3 mm de fond perdu (TrimBox/BleedBox renseignées) ; **Exporter en JPEG** : un zip avec une image par page.
 
-Le PDF est générique : vérifie les dimensions demandées par ton imprimeur (Blurb, CEWE, Saal Digital…) avant de commander.
+**Imprimeur** : en haut de l'album, choisis l'imprimeur. Sans choix, c'est la composition par défaut (formats et fond perdu libres, PDF ou JPEG).
+
+| Imprimeur | Fichiers | Fond perdu | Pages | Formats |
+|---|---|---|---|---|
+| Blurb (PDF to Book) | PDF, pages simples | 3,175 mm, marge de sécurité 6,35 mm | paires, minimum 20 (à vérifier) | tailles officielles Blurb |
+| CEWE (PDF) | PDF, pages simples | 3 mm | 26 minimum, par 4 | à vérifier avec le gabarit |
+| Saal Digital | JPEG par double page, 01.jpg, 02.jpg… | 3 mm (à vérifier) | paires | à vérifier avec le gabarit |
+
+L'app complète avec des pages blanches pour atteindre le nombre de pages demandé. Les valeurs « à vérifier » viennent des gabarits des imprimeurs, non publiés : compare avant la première commande. Les sources sont dans `src/printers.js`.

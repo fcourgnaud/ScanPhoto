@@ -95,8 +95,11 @@ export function layoutPage(ratios, box, gap) {
 // haut-gauche de la page finie (hors fond perdu).
 export function layoutBook(photos, options = {}) {
   const o = { ...BOOK_DEFAULTS, ...options };
-  const fmt = FORMATS[o.format] || FORMATS[BOOK_DEFAULTS.format];
-  const box = { x: o.margin, y: o.margin, w: fmt.w - 2 * o.margin, h: fmt.h - 2 * o.margin };
+  // options.size ({ w, h, label }) permet un format d'imprimeur hors liste.
+  const fmt = o.size || FORMATS[o.format] || FORMATS[BOOK_DEFAULTS.format];
+  // La marge ne descend jamais sous la zone de sécurité de l'imprimeur.
+  const margin = Math.max(o.margin, o.safety || 0);
+  const box = { x: margin, y: margin, w: fmt.w - 2 * margin, h: fmt.h - 2 * margin };
   const per = Math.max(1, Math.min(4, Math.round(o.perPage)));
   const pages = [];
   for (let i = 0; i < photos.length; ) {

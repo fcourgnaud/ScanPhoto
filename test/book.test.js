@@ -84,3 +84,33 @@ print(len(r.pages), [round(float(v)/72*25.4, 2) for v in p.mediabox], [round(flo
   assert.match(out, /^2 \[0\.0, 0\.0, 306\.0, 306\.0\] \[3\.0, 3\.0, 303\.0, 303\.0\]/);
   execFileSync('pdfinfo', [pdfPath]);
 });
+
+import { PRINTERS, finalPageCount, toSpreads } from '../src/printers.js';
+
+test('imprimeurs : chaque préréglage est complet', () => {
+  for (const [id, p] of Object.entries(PRINTERS)) {
+    assert.ok(p.formats.length, id);
+    for (const f of p.formats) assert.ok(f.w > 100 && f.h > 100 && f.id && f.label, `${id} ${f.id}`);
+    assert.ok(p.exports.length, id);
+    assert.ok(['pages', 'spreads'].includes(p.output), id);
+  }
+});
+
+test('nombre de pages : minimum et multiple de l\'imprimeur', () => {
+  assert.equal(finalPageCount(7, PRINTERS.defaut), 7);
+  assert.equal(finalPageCount(7, PRINTERS.blurb), 20);
+  assert.equal(finalPageCount(21, PRINTERS.blurb), 22);
+  assert.equal(finalPageCount(10, PRINTERS.cewe), 28); // 26 minimum, par groupes de 4
+  assert.equal(finalPageCount(29, PRINTERS.cewe), 32);
+});
+
+test('doubles pages : page 1 seule à droite, puis 2-3, 4-5…', () => {
+  assert.deepEqual(toSpreads(4), [[null, 0], [1, 2], [3, null]]);
+  assert.deepEqual(toSpreads(5), [[null, 0], [1, 2], [3, 4]]);
+});
+
+test('zone de sécurité : la marge ne descend pas sous celle de l\'imprimeur', () => {
+  const bk = layoutBook([{ id: 1, w: 1000, h: 1000 }], { size: { w: 200, h: 200 }, margin: 2, safety: 6.35, perPage: 1 });
+  const s = bk.pages[0].slots[0];
+  assert.ok(s.x >= 6.35 - 1e-9 && s.y >= 6.35 - 1e-9);
+});

@@ -108,14 +108,16 @@
     <button id="btn-close-album">Fermer</button>
   </div>
   <div class="album-controls">
+    <label>Imprimeur <select id="book-printer"></select></label>
     <label>Format <select id="book-format"></select></label>
     <label>Photos par page
       <select id="book-per"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
     <label>Marge <output id="o-book-margin"></output><input type="range" id="book-margin" min="5" max="40" step="1"></label>
     <label>Espace entre photos <output id="o-book-gap"></output><input type="range" id="book-gap" min="0" max="20" step="1"></label>
     <label>Fond <input type="color" id="book-bg"></label>
-    <label class="check"><input type="checkbox" id="book-bleed"> Fond perdu 3 mm (demandé par les imprimeurs)</label>
+    <label class="check" id="bleed-row"><input type="checkbox" id="book-bleed"> Fond perdu 3 mm (demandé par les imprimeurs)</label>
   </div>
+  <ul id="printer-info" class="hint"></ul>
   <p id="album-summary" class="hint"></p>
   <ul id="album-warnings"></ul>
   <div class="gal-actions">
