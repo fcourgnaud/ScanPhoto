@@ -7,7 +7,7 @@
 piece = "assemblage"; // [assemblage, base, montant, plateau_tel, butee]
 
 $fn = 64;
-jeu = 0.15;             // jeu d'emboîtement par côté
+jeu = 0.2;              // jeu d'emboîtement par côté (tenons, douilles, ergots)
 
 // ---------- Optique (hypothèse : objectif principal 24-26 mm équivalent) ----------
 // Champ couvert ≈ 1,33 H x 1,0 H en 4:3, et 1,33 H x 0,75 H si le flux est en 16:9 (Safari iPhone).
@@ -20,7 +20,7 @@ champ_y = 0.75 * H;     // ~172 (cas 16:9, le plus serré)
 
 // ---------- Base ----------
 base_ep = 4;            // la photo est posée directement sur le dessus (fond uni, sans relief dans le champ)
-montant_d = 22;
+montant_d = 22;         // montants de section carrée 22 x 22
 montant_x = 138;        // entraxe/2 (pièces <= 300 mm). Seul le pied des montants entre dans les coins de l'image : fixe, sans gêne.
 montant_y = 110;
 base_lx = 2*montant_x + montant_d + 2;   // 300
@@ -28,7 +28,7 @@ base_ly = 2*montant_y + montant_d + 2;   // 244
 zone_x = 203; zone_y = 152;              // zone 15x20, repérée seulement par des encoches au bord de la base
 
 // ---------- Tenons ----------
-tenon_d = 12; tenon_h = 12;
+tenon_d = 12; tenon_h = 12;   // tenons carrés 12 x 12
 douille_d = tenon_d + 2*jeu; douille_h = tenon_h + 1;
 
 // ---------- Plateau téléphone ----------
@@ -39,7 +39,7 @@ pont_ly = 24;           // traverses aux deux bouts
 plateforme_ly = 120;    // plateforme centrale où repose le téléphone
 fenetre_x = 50;         // fenêtre de l'objectif (le long du téléphone)
 fenetre_y = 90;         // large pour les blocs photo en barre (Pixel)
-trou_d = 5.4; pas = 10; // grille de trous pour les butées
+trou_d = 5.4; pas = 10;  // ergots des butées : 5.0 // grille de trous pour les butées
 
 montant_l = H - bossage_h;   // longueur du fût (hors tenon) : 216
 echo(str("Longueur des montants : ", montant_l, " mm + tenon ", tenon_h));
@@ -48,8 +48,9 @@ module arrondi_rect(lx, ly, h, r=6) {
   linear_extrude(h) offset(r) square([lx-2*r, ly-2*r], center=true);
 }
 module tenon() {
-  cylinder(d=tenon_d, h=tenon_h-1.5);
-  translate([0,0,tenon_h-1.5]) cylinder(d1=tenon_d, d2=tenon_d-2, h=1.5);
+  // carré, avec un chanfrein en tête pour guider l'emboîtement
+  translate([0,0,(tenon_h-1.5)/2]) cube([tenon_d, tenon_d, tenon_h-1.5], center=true);
+  translate([0,0,tenon_h-1.5]) linear_extrude(1.5, scale=(tenon_d-2)/tenon_d) square(tenon_d, center=true);
 }
 
 // ---------------- BASE ----------------
@@ -70,9 +71,9 @@ module base() {
 // Imprimé debout. Douille en bas (sur la base), tenon en haut (dans le plateau).
 module montant() {
   difference() {
-    cylinder(d=montant_d, h=montant_l);
-    translate([0,0,-0.01]) cylinder(d=douille_d, h=douille_h);
-    translate([0,0,-0.01]) cylinder(d1=douille_d+1, d2=douille_d, h=0.5); // anti patte d'éléphant
+    linear_extrude(montant_l) offset(r=1.5) square(montant_d-3, center=true);   // carré, arêtes arrondies
+    translate([0,0,-0.01]) linear_extrude(douille_h) square(douille_d, center=true);
+    translate([0,0,-0.01]) linear_extrude(0.5, scale=douille_d/(douille_d+1)) square(douille_d+1, center=true); // anti patte d'éléphant
   }
   translate([0,0,montant_l]) tenon();
 }
@@ -86,13 +87,13 @@ module plateau_tel() {
         arrondi_rect(pont_ly, 2*montant_y + bossage_d, plat_ep, 6);
       arrondi_rect(2*montant_x, plateforme_ly, plat_ep, 6);
       for (sx=[-1,1], sy=[-1,1]) translate([sx*montant_x, sy*montant_y, 0])
-        cylinder(d=bossage_d, h=bossage_h);
+        linear_extrude(bossage_h) offset(r=2) square(bossage_d-4, center=true);
       // nervures sous la plateforme (rigidité sur 276 mm)
       for (sy=[-1,1]) translate([0, sy*(plateforme_ly/2 - 4), plat_ep])
         linear_extrude(5) square([2*montant_x - 20, 4], center=true);
     }
     for (sx=[-1,1], sy=[-1,1]) translate([sx*montant_x, sy*montant_y, bossage_h - douille_h])
-      cylinder(d=douille_d, h=douille_h+1);
+      linear_extrude(douille_h+1) square(douille_d, center=true);
     // fenêtre objectif, évasée côté photo
     translate([0,0,-1]) linear_extrude(plat_ep+2, scale=[(fenetre_x+6)/fenetre_x, (fenetre_y+6)/fenetre_y])
       square([fenetre_x, fenetre_y], center=true);
@@ -114,7 +115,7 @@ module plateau_tel() {
 module butee() {
   bl = 26; bw = 10; bh = 12;
   translate([-bl/2, -2.5, 0]) cube([bl, bw, bh]);
-  for (x=[-pas/2, pas/2]) translate([x, 0, bh]) cylinder(d=trou_d - 2*jeu - 0.2, h=4, $fn=24);
+  for (x=[-pas/2, pas/2]) translate([x, 0, bh]) cylinder(d=trou_d - 2*jeu, h=4, $fn=24);
 }
 
 // ---------------- ASSEMBLAGE (aperçu) ----------------

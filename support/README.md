@@ -12,9 +12,11 @@ photo se loge dans la fenêtre, donc le téléphone reste à plat.
 | Fichier | Qté | Matière | Dimensions |
 |---|---|---|---|
 | `base.stl` | 1 | PLA **noir mat** | 300 × 244 × 4 mm (+ tenons) |
-| `montant.stl` | 4 | au choix | Ø22 × 228 mm, imprimé debout |
+| `montant.stl` | 4 | au choix | carré 22 × 22 × 228 mm, imprimé debout |
 | `plateau_tel.stl` | 1 | au choix | 300 × 244 mm, déjà retourné pour l'impression |
 | `butee.stl` | 3 ou 4 | au choix | calent le téléphone dans la grille de trous |
+
+Emboîtements carrés (tenons 12 × 12 mm) avec **0,2 mm de jeu par côté** ; ergots des butées Ø5 dans des trous Ø5,4.
 
 Impression : 0,2 mm, 3 parois, 15 % de remplissage, **sans supports**. Toutes les pièces tiennent
 sur le plateau de la H2C en buse unique (≤ 300 mm). Le dessus de la base doit rester **uni**
