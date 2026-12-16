@@ -2,6 +2,7 @@ import { SceneWatcher, STATES, DEFAULTS, rgbaToGray } from './detector.js';
 import { retouch } from './retouch.js';
 import { addScan, listScans, deleteScan, clearScans } from './store.js';
 import { makeZip } from './zip.js';
+import { openAlbum } from './album.js';
 
 const $ = (id) => document.getElementById(id);
 const video = $('video');
@@ -449,6 +450,15 @@ $('gallery').addEventListener('close', () => {
   paused = $('btn-pause').textContent === 'Reprendre';
 });
 $('btn-zip').addEventListener('click', zipAll);
+$('btn-album').addEventListener('click', () => {
+  $('gallery').close();
+  paused = true;
+  openAlbum();
+});
+$('btn-start-album').addEventListener('click', openGallery);
+$('album').addEventListener('close', () => {
+  paused = $('btn-pause').textContent === 'Reprendre';
+});
 $('btn-share').addEventListener('click', shareAll);
 $('btn-clear').addEventListener('click', async () => {
   const b = $('btn-clear');

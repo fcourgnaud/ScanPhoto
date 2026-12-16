@@ -224,11 +224,21 @@ export function autoColor(px, { wbStrength = 0.7, lowPct = 0.005, highPct = 0.99
 }
 
 // Pipeline complet. Renvoie { mat, corners, found }.
+// Une photo papier fait entre 1:2,5 et 2,5:1 : au-delà, la détection s'est
+// trompée (un motif de l'image a été pris pour le bord) et on garde tout.
+export function plausible(corners) {
+  const [tl, tr, br, bl] = corners;
+  const w = Math.max(dist(tl, tr), dist(bl, br));
+  const h = Math.max(dist(tl, bl), dist(tr, br));
+  return h > 0 && w / h > 0.4 && w / h < 2.5;
+}
+
 // options.emptyGray : image du réceptacle vide (même cadrage), si disponible.
 export function retouch(cv, src, options = {}) {
   let corners = options.corners || null;
   if (!corners && options.emptyGray) corners = findByDifference(cv, src, options.emptyGray);
-  if (!corners) corners = findPhotoCorners(cv, src);
+  if (!corners || !plausible(corners)) corners = findPhotoCorners(cv, src);
+  if (corners && !plausible(corners)) corners = null;
   const mat = corners ? unwarp(cv, src, corners) : src.clone();
   if (options.color !== false) autoColor(mat.data);
   return { mat, corners, found: !!corners };

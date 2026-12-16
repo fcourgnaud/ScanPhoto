@@ -32,3 +32,14 @@ Conseils :
 - `src/retouch.js` : coins, perspective, couleurs.
 - `src/store.js` : stockage IndexedDB. `src/zip.js` : export zip.
 - Tests : `npm install && npm test`. Serveur local : `npm start` puis http://localhost:8080 (la caméra demande https ou localhost).
+
+## Album prêt à imprimer
+
+Depuis la galerie, **Créer l'album** :
+
+- choisis le format (carré 30×30 ou 21×21, A4 paysage ou portrait, 30×20), le nombre de photos par page, les marges, l'espace entre les photos et la couleur du fond ;
+- la mise en page est automatique : les photos restent entières, dans l'ordre du scan, et la disposition (côte à côte, l'une sous l'autre, en grille) s'adapte à leur orientation ;
+- l'app indique la résolution d'impression de chaque page (il faut 250 à 300 dpi pour un résultat net) ;
+- **Exporter en PDF** : une page par page du livre, 300 dpi, avec 3 mm de fond perdu (TrimBox/BleedBox renseignées) ; **Exporter en JPEG** : un zip avec une image par page.
+
+Le PDF est générique : vérifie les dimensions demandées par ton imprimeur (Blurb, CEWE, Saal Digital…) avant de commander.

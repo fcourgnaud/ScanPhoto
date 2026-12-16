@@ -29,6 +29,7 @@
     <p>Fixe le téléphone au-dessus du réceptacle, objectif vers le bas, puis lance la caméra.</p>
     <button id="btn-start" class="primary">Lancer la caméra</button>
     <label class="secondary file">Ou importer des photos<input id="file-input" type="file" accept="image/*" multiple></label>
+    <button id="btn-start-album" class="secondary">Voir mes scans et créer un album</button>
     <p id="start-error" class="error" hidden></p>
   </div>
 
@@ -71,12 +72,37 @@
     <button id="btn-close-gallery">Fermer</button>
   </div>
   <div class="gal-actions">
-    <button id="btn-zip" class="primary">Tout télécharger (.zip)</button>
+    <button id="btn-album" class="primary">Créer l'album</button>
+    <button id="btn-zip">Tout télécharger (.zip)</button>
     <button id="btn-share">Partager / Photos</button>
     <button id="btn-clear" class="danger">Tout effacer</button>
   </div>
   <p id="gal-msg" class="hint"></p>
   <div id="grid"></div>
+</dialog>
+
+<dialog id="album">
+  <div class="gal-head">
+    <h2>Album</h2>
+    <button id="btn-close-album">Fermer</button>
+  </div>
+  <div class="album-controls">
+    <label>Format <select id="book-format"></select></label>
+    <label>Photos par page
+      <select id="book-per"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
+    <label>Marge <output id="o-book-margin"></output><input type="range" id="book-margin" min="5" max="40" step="1"></label>
+    <label>Espace entre photos <output id="o-book-gap"></output><input type="range" id="book-gap" min="0" max="20" step="1"></label>
+    <label>Fond <input type="color" id="book-bg"></label>
+    <label class="check"><input type="checkbox" id="book-bleed"> Fond perdu 3 mm (demandé par les imprimeurs)</label>
+  </div>
+  <p id="album-summary" class="hint"></p>
+  <ul id="album-warnings"></ul>
+  <div class="gal-actions">
+    <button id="btn-pdf" class="primary">Exporter en PDF</button>
+    <button id="btn-jpg">Exporter en JPEG (une image par page)</button>
+  </div>
+  <p id="album-msg" class="hint"></p>
+  <div id="pages"></div>
 </dialog>
 
 <dialog id="viewer">

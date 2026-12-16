@@ -72,4 +72,17 @@ output { color: var(--accent); font-weight: 600; margin-left: 6px; }
 .cell span { padding: 6px 8px; font-size: 13px; color: var(--muted); }
 .cell.warn { border-color: var(--accent); }
 #viewer img { display: block; width: 100%; max-height: 70vh; object-fit: contain; background: #000; border-radius: 10px; }
+select, input[type=color] { font: inherit; min-height: 44px; border-radius: 10px; background: var(--panel); color: var(--ink); border: 1px solid #ffffff33; padding: 0 10px; }
+.album-controls { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; margin: 8px 0; }
+.album-controls label { display: grid; gap: 6px; }
+.album-controls .check { display: flex; align-items: center; gap: 10px; }
+.album-controls input[type=range] { width: 100%; accent-color: var(--accent); }
+.album-controls input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--accent); }
+#album-warnings { margin: 0; padding-left: 20px; color: var(--accent); font-size: 14px; }
+#pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; margin-top: 10px; }
+#pages figure { margin: 0; display: grid; gap: 4px; }
+#pages canvas { width: 100%; height: auto; box-shadow: 0 2px 10px #0008; }
+#pages figure.low canvas { outline: 3px solid var(--bad); }
+#pages figcaption { font-size: 13px; color: var(--muted); }
+.secondary { background: transparent; }
 @media (prefers-reduced-motion: reduce) { #flash.on { animation: none; } }
