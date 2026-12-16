@@ -59,7 +59,28 @@
     <label>Seuil de nouvelle photo <output id="o-changeThreshold"></output>
       <input type="range" id="changeThreshold" min="3" max="40" step="1"></label>
     <label class="check"><input type="checkbox" id="sound"> Son à chaque prise</label>
-    <label class="check"><input type="checkbox" id="retouchOn"> Retouche automatique</label>
+    <label class="check"><input type="checkbox" id="retouchOn"> Retouche (recadrage et couleurs)</label>
+    <fieldset id="retouch-box">
+      <legend>Réglages de retouche</legend>
+      <label>Mode
+        <select id="retouchMode">
+          <option value="auto">Automatique : s'adapte à chaque photo</option>
+          <option value="manuel">Manuel : mes curseurs</option>
+        </select></label>
+      <div id="manual">
+        <label>Balance des blancs <output id="o-m_wb"></output><input type="range" id="m_wb" min="0" max="1" step="0.05"></label>
+        <label>Contraste automatique <output id="o-m_levels"></output><input type="range" id="m_levels" min="0" max="1" step="0.05"></label>
+        <label>Saturation <output id="o-m_saturation"></output><input type="range" id="m_saturation" min="0.6" max="1.6" step="0.05"></label>
+        <label>Netteté <output id="o-m_sharpen"></output><input type="range" id="m_sharpen" min="0" max="1" step="0.05"></label>
+        <label>Réduction du grain <output id="o-m_denoise"></output><input type="range" id="m_denoise" min="0" max="1" step="0.05"></label>
+      </div>
+      <p id="auto-info" class="hint"></p>
+      <div class="gal-actions">
+        <button type="button" id="btn-preview">Aperçu sur le dernier scan</button>
+        <button type="button" id="btn-reapply">Réappliquer à tous les scans</button>
+      </div>
+      <p id="retouch-msg" class="hint"></p>
+    </fieldset>
     <label class="check"><input type="checkbox" id="showDebug"> Afficher les mesures</label>
     <p class="hint">Les mesures s'affichent en bas de l'écran : règle les seuils entre la valeur « au repos » et la valeur quand tu changes de photo.</p>
     <button class="primary">Fermer</button>
@@ -107,6 +128,7 @@
 
 <dialog id="viewer">
   <img id="viewer-img" alt="Scan">
+  <p id="viewer-info" class="hint"></p>
   <div class="gal-actions">
     <button id="btn-toggle">Voir l'original</button>
     <button id="btn-dl-one">Télécharger</button>

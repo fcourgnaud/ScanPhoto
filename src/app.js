@@ -1,6 +1,7 @@
 import { SceneWatcher, STATES, DEFAULTS, rgbaToGray } from './detector.js';
 import { retouch } from './retouch.js';
-import { addScan, listScans, deleteScan, clearScans } from './store.js';
+import { addScan, listScans, deleteScan, clearScans, putScan } from './store.js';
+import { MANUAL_DEFAULTS } from './enhance.js';
 import { makeZip } from './zip.js';
 import { openAlbum } from './album.js';
 
@@ -13,6 +14,8 @@ const settings = {
   ...DEFAULTS,
   sound: true,
   retouchOn: true,
+  retouchMode: 'auto',
+  ...Object.fromEntries(Object.entries(MANUAL_DEFAULTS).map(([k, v]) => ['m_' + k, v])),
   showDebug: false,
   ...safeParse(localStorage.getItem(SETTINGS_KEY)),
 };
@@ -171,6 +174,51 @@ async function capture(frame) {
   }
 }
 
+// Réglages de retouche actuels.
+function retouchOptions() {
+  const params = {};
+  for (const k of Object.keys(MANUAL_DEFAULTS)) params[k] = settings['m_' + k];
+  return { mode: settings.retouchMode, params };
+}
+
+// Retouche un canvas. extra : { emptyRef, corners }. Renvoie
+// { blob, found, corners, params, why } ou null si la retouche échoue.
+async function runRetouch(canvas, extra = {}) {
+  const { cv } = await loadCv();
+  const w = canvas.width, h = canvas.height;
+  const src = cv.matFromImageData(canvas.getContext('2d').getImageData(0, 0, w, h));
+  let emptyGray = null;
+  const ref = extra.emptyRef;
+  if (ref && Math.abs(ref.width / ref.height - w / h) < 0.01) {
+    const e = cv.matFromImageData(ref.getContext('2d').getImageData(0, 0, ref.width, ref.height));
+    emptyGray = new cv.Mat();
+    cv.cvtColor(e, emptyGray, cv.COLOR_RGBA2GRAY);
+    e.delete();
+  }
+  try {
+    const res = retouch(cv, src, { emptyGray, corners: extra.corners, ...retouchOptions() });
+    const out = document.createElement('canvas');
+    out.width = res.mat.cols;
+    out.height = res.mat.rows;
+    out.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(res.mat.data), res.mat.cols, res.mat.rows), 0, 0);
+    res.mat.delete();
+    return { blob: await toJpeg(out, 0.92), found: res.found, corners: res.corners, params: res.params, why: res.why };
+  } finally {
+    src.delete();
+    emptyGray?.delete();
+  }
+}
+
+async function blobToCanvas(blob) {
+  const img = await createImageBitmap(blob);
+  const c = document.createElement('canvas');
+  c.width = img.width;
+  c.height = img.height;
+  c.getContext('2d', { willReadFrequently: true }).drawImage(img, 0, 0);
+  img.close();
+  return c;
+}
+
 async function processImage(img) {
   setStatus('Retouche…', 'work');
   // On limite la taille pour garder la retouche rapide sur téléphone.
@@ -181,41 +229,38 @@ async function processImage(img) {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  const ctx = c.getContext('2d', { willReadFrequently: true });
-  ctx.drawImage(img, 0, 0, w, h);
+  c.getContext('2d', { willReadFrequently: true }).drawImage(img, 0, 0, w, h);
   const original = await toJpeg(c, 0.92);
 
-  let retouched = original;
-  let found = false;
+  const scan = { createdAt: Date.now(), original, retouched: original, found: false, w, h, corners: null, params: null, why: [] };
   if (settings.retouchOn) {
     try {
-      const { cv } = await loadCv();
-      const src = cv.matFromImageData(ctx.getImageData(0, 0, w, h));
-      let emptyGray = null;
-      if (emptyRef && Math.abs(emptyRef.width / emptyRef.height - w / h) < 0.01) {
-        const e = cv.matFromImageData(emptyRef.getContext('2d').getImageData(0, 0, emptyRef.width, emptyRef.height));
-        emptyGray = new cv.Mat();
-        cv.cvtColor(e, emptyGray, cv.COLOR_RGBA2GRAY);
-        e.delete();
-      }
-      const res = retouch(cv, src, { emptyGray });
-      emptyGray?.delete();
-      found = res.found;
-      const out = document.createElement('canvas');
-      out.width = res.mat.cols;
-      out.height = res.mat.rows;
-      out.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(res.mat.data), res.mat.cols, res.mat.rows), 0, 0);
-      retouched = await toJpeg(out, 0.92);
-      src.delete();
-      res.mat.delete();
+      const r = await runRetouch(c, { emptyRef });
+      Object.assign(scan, { retouched: r.blob, found: r.found, corners: r.corners, params: r.params, why: r.why });
     } catch (e) {
       console.error('Retouche impossible', e);
     }
   }
-  await addScan({ createdAt: Date.now(), original, retouched, found, w, h });
+  await addScan(scan);
   await refreshCount();
   if (settings.sound) beep();
-  setStatus(found || !settings.retouchOn ? 'Enregistrée. Change de photo' : 'Enregistrée (bords non trouvés)', 'done');
+  const note = scan.why.length ? ` (${scan.why.join(', ')})` : '';
+  setStatus(scan.found || !settings.retouchOn ? 'Enregistrée' + note + '. Change de photo' : 'Enregistrée (bords non trouvés)', 'done');
+  showAutoInfo(scan);
+}
+
+// Résumé lisible des réglages appliqués à un scan.
+function describe(scan) {
+  if (!scan.params) return 'Pas de retouche des couleurs.';
+  const p = scan.params;
+  const pc = (v) => `${Math.round(v * 100)} %`;
+  const parts = [`balance des blancs ${pc(p.wb)}`, `contraste ${pc(p.levels)}`, `saturation ${pc(p.saturation)}`,
+    `netteté ${pc(p.sharpen)}`, `débruitage ${pc(p.denoise)}`];
+  return (scan.why?.length ? scan.why.join(', ') + '. ' : '') + 'Réglages : ' + parts.join(', ') + '.';
+}
+
+function showAutoInfo(scan) {
+  $('auto-info').textContent = scan ? 'Dernier scan : ' + describe(scan) : '';
 }
 
 function toJpeg(canvas, q) {
@@ -293,10 +338,12 @@ function fileBase(s) {
 let current = null;
 let showingOriginal = false;
 let viewerUrl = null;
-function openViewer(s) {
+function openViewer(s, { preview = false } = {}) {
   current = s;
   showingOriginal = false;
   renderViewer();
+  $('viewer-info').textContent = (preview ? 'Aperçu (non enregistré). ' : '') + describe(s);
+  $('btn-dl-one').hidden = $('btn-delete').hidden = preview;
   $('viewer').showModal();
 }
 function renderViewer() {
@@ -374,6 +421,89 @@ function bindSettings() {
   }
   applyDebug();
 }
+const MANUAL_KEYS = Object.keys(MANUAL_DEFAULTS).map((k) => 'm_' + k);
+function bindRetouchSettings() {
+  const mode = $('retouchMode');
+  mode.value = settings.retouchMode;
+  const sync = () => {
+    $('manual').hidden = settings.retouchMode !== 'manuel';
+    $('retouch-box').disabled = !settings.retouchOn;
+  };
+  mode.addEventListener('change', () => {
+    settings.retouchMode = mode.value;
+    saveSettings();
+    sync();
+  });
+  $('retouchOn').addEventListener('change', sync);
+  for (const k of MANUAL_KEYS) {
+    const input = $(k);
+    input.value = settings[k];
+    const show = () => ($('o-' + k).textContent = `${Math.round(settings[k] * 100)} %`);
+    show();
+    input.addEventListener('input', () => {
+      settings[k] = Number(input.value);
+      show();
+      saveSettings();
+    });
+  }
+  sync();
+  $('btn-preview').addEventListener('click', previewLast);
+  $('btn-reapply').addEventListener('click', reapplyAll);
+}
+
+// Refait la retouche d'un scan à partir de son original, avec les réglages actuels.
+async function reRetouch(scan) {
+  const c = await blobToCanvas(scan.original);
+  const r = await runRetouch(c, { corners: scan.corners });
+  return { ...scan, retouched: r.blob, found: r.found, corners: r.corners, params: r.params, why: r.why };
+}
+
+async function previewLast() {
+  const msg = $('retouch-msg');
+  const scans = await listScans();
+  const last = scans.at(-1);
+  if (!last) { msg.textContent = 'Aucun scan pour le moment.'; return; }
+  msg.textContent = 'Retouche de l\'aperçu…';
+  try {
+    const preview = await reRetouch(last);
+    msg.textContent = '';
+    $('settings').close();
+    openViewer(preview, { preview: true });
+  } catch (e) {
+    msg.textContent = 'Aperçu impossible : ' + e.message;
+  }
+}
+
+async function reapplyAll() {
+  const b = $('btn-reapply');
+  const msg = $('retouch-msg');
+  if (b.dataset.confirm !== '1') {
+    b.dataset.confirm = '1';
+    b.textContent = 'Confirmer : tout refaire';
+    setTimeout(() => { b.dataset.confirm = ''; b.textContent = 'Réappliquer à tous les scans'; }, 4000);
+    return;
+  }
+  b.dataset.confirm = '';
+  b.textContent = 'Réappliquer à tous les scans';
+  b.disabled = true;
+  const wasPaused = paused;
+  paused = true;
+  try {
+    const scans = await listScans();
+    for (const [i, s] of scans.entries()) {
+      msg.textContent = `Retouche ${i + 1} sur ${scans.length}…`;
+      await putScan(await reRetouch(s));
+    }
+    msg.textContent = `${scans.length} scans retouchés avec les réglages actuels. Les originaux sont inchangés.`;
+    await refreshCount();
+  } catch (e) {
+    msg.textContent = 'Erreur : ' + e.message;
+  } finally {
+    b.disabled = false;
+    paused = wasPaused;
+  }
+}
+
 function applyDebug() {
   $('debug').hidden = !settings.showDebug || !stream;
 }
@@ -494,6 +624,8 @@ $('btn-close-viewer').addEventListener('click', () => $('viewer').close());
 
 // ---------- Démarrage ----------
 bindSettings();
+bindRetouchSettings();
+listScans().then((l) => showAutoInfo(l.at(-1))).catch(() => {});
 refreshCount().catch(() => {});
 setStatus('Prêt');
 loop();

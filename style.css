@@ -86,3 +86,8 @@ select, input[type=color] { font: inherit; min-height: 44px; border-radius: 10px
 #pages figcaption { font-size: 13px; color: var(--muted); }
 .secondary { background: transparent; }
 @media (prefers-reduced-motion: reduce) { #flash.on { animation: none; } }
+fieldset { border: 1px solid #ffffff22; border-radius: 14px; padding: 12px; display: grid; gap: 14px; }
+legend { padding: 0 6px; color: var(--muted); }
+#manual { display: grid; gap: 14px; }
+#manual input[type=range] { width: 100%; accent-color: var(--accent); }
+#viewer-info { margin: 8px 0 0; }

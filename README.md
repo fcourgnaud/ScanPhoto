@@ -33,6 +33,16 @@ Conseils :
 - `src/store.js` : stockage IndexedDB. `src/zip.js` : export zip.
 - Tests : `npm install && npm test`. Serveur local : `npm start` puis http://localhost:8080 (la caméra demande https ou localhost).
 
+## Retouche
+
+Dans **Réglages › Réglages de retouche** :
+
+- **Automatique** (par défaut) : l'app analyse chaque photo et dose elle-même chaque correction. Dominante de couleur, contraste, couleurs passées, noir et blanc ou sépia (ton conservé), grain. Elle affiche ce qu'elle a décidé.
+- **Manuel** : curseurs pour la balance des blancs, le contraste automatique, la saturation, la netteté et la réduction du grain.
+- **Aperçu sur le dernier scan** pour essayer des réglages, **Réappliquer à tous les scans** pour refaire toutes les retouches depuis les originaux (gardés intacts).
+
+Les seuils du mode automatique sont un point de départ, à affiner sur de vrais scans.
+
 ## Album prêt à imprimer
 
 Depuis la galerie, **Créer l'album** :

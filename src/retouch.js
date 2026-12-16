@@ -1,3 +1,5 @@
+import { MANUAL_DEFAULTS, measure, decide, saturate, denoiseSharpen } from './enhance.js';
+
 // Retouche automatique avec OpenCV.js (objet `cv` passé en paramètre).
 //   1. trouve les 4 coins de la photo papier
 //   2. redresse la perspective et recadre
@@ -179,7 +181,7 @@ export function unwarp(cv, src, corners, inset = 0.004) {
 
 // Balance des blancs (monde gris, dosée) + étirement des niveaux par canal.
 // Travaille en place sur des pixels RGBA (Uint8Array / Uint8ClampedArray).
-export function autoColor(px, { wbStrength = 0.7, lowPct = 0.005, highPct = 0.995 } = {}) {
+export function autoColor(px, { wbStrength = 0.7, levels = 1, lowPct = 0.005, highPct = 0.995 } = {}) {
   const n = px.length / 4;
   const hist = [new Uint32Array(256), new Uint32Array(256), new Uint32Array(256)];
   const sum = [0, 0, 0];
@@ -210,6 +212,9 @@ export function autoColor(px, { wbStrength = 0.7, lowPct = 0.005, highPct = 0.99
   }
   hi = Math.min(hi, 255 * 1.5);
   if (hi - lo < 40) { lo = 0; hi = 255; } // image presque uniforme : on ne force pas
+  // Intensité de l'étirement : 0 = seulement la balance des blancs.
+  lo *= levels;
+  hi = 255 + (hi - 255) * levels;
   const lut = [0, 1, 2].map((c) => {
     const t = new Uint8ClampedArray(256);
     for (let v = 0; v < 256; v++) t[v] = ((v * gain[c] - lo) * 255) / (hi - lo);
@@ -223,7 +228,6 @@ export function autoColor(px, { wbStrength = 0.7, lowPct = 0.005, highPct = 0.99
   return { gain, lo, hi };
 }
 
-// Pipeline complet. Renvoie { mat, corners, found }.
 // Une photo papier fait entre 1:2,5 et 2,5:1 : au-delà, la détection s'est
 // trompée (un motif de l'image a été pris pour le bord) et on garde tout.
 export function plausible(corners) {
@@ -233,13 +237,41 @@ export function plausible(corners) {
   return h > 0 && w / h > 0.4 && w / h < 2.5;
 }
 
-// options.emptyGray : image du réceptacle vide (même cadrage), si disponible.
+// Pipeline complet. options :
+//   emptyGray : image du réceptacle vide (même cadrage), si disponible
+//   corners   : coins déjà connus (pour refaire une retouche)
+//   mode      : 'auto' (analyse de la photo) ou 'manuel'
+//   params    : réglages manuels (voir enhance.js)
+//   color     : false pour ne faire que le recadrage
+// Renvoie { mat, corners, found, params, why }.
 export function retouch(cv, src, options = {}) {
   let corners = options.corners || null;
   if (!corners && options.emptyGray) corners = findByDifference(cv, src, options.emptyGray);
   if (!corners || !plausible(corners)) corners = findPhotoCorners(cv, src);
   if (corners && !plausible(corners)) corners = null;
   const mat = corners ? unwarp(cv, src, corners) : src.clone();
-  if (options.color !== false) autoColor(mat.data);
-  return { mat, corners, found: !!corners };
+  if (options.color === false) return { mat, corners, found: !!corners, params: null, why: [] };
+
+  let params = { ...MANUAL_DEFAULTS, ...(options.params || {}) };
+  let why = [];
+  if (options.mode !== 'manuel') {
+    // Analyse sur une copie réduite (rapide).
+    const k = Math.min(1, 600 / Math.max(mat.cols, mat.rows));
+    const small = new cv.Mat();
+    cv.resize(mat, small, new cv.Size(Math.max(1, Math.round(mat.cols * k)), Math.max(1, Math.round(mat.rows * k))), 0, 0, cv.INTER_AREA);
+    const m = measure(small.data, small.cols);
+    small.delete();
+    // Le bruit se mesure à pleine résolution, sur un carré central.
+    const side = Math.min(500, mat.cols, mat.rows);
+    const roi = mat.roi(new cv.Rect((mat.cols - side) >> 1, (mat.rows - side) >> 1, side, side));
+    const crop = roi.clone();
+    roi.delete();
+    m.noise = measure(crop.data, crop.cols).noise;
+    crop.delete();
+    ({ params, why } = decide(m));
+  }
+  autoColor(mat.data, { wbStrength: params.wb, levels: params.levels });
+  saturate(mat.data, params.saturation);
+  denoiseSharpen(cv, mat, params, Math.max(mat.cols, mat.rows) / 3000);
+  return { mat, corners, found: !!corners, params, why };
 }

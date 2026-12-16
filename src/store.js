@@ -27,3 +27,4 @@ export const addScan = (scan) => tx('readwrite', (s) => s.add(scan));
 export const deleteScan = (id) => tx('readwrite', (s) => s.delete(id));
 export const clearScans = () => tx('readwrite', (s) => s.clear());
 export const listScans = () => tx('readonly', (s) => s.getAll());
+export const putScan = (scan) => tx('readwrite', (s) => s.put(scan));
