@@ -1,3 +1,4 @@
+import { copyMat, detectCorners, orderCorners } from './corners.js';
 import { MANUAL_DEFAULTS, measure, decide, saturate, denoiseSharpen } from './enhance.js';
 
 // Retouche automatique avec OpenCV.js (objet `cv` passé en paramètre).
@@ -5,160 +6,16 @@ import { MANUAL_DEFAULTS, measure, decide, saturate, denoiseSharpen } from './en
 //   2. redresse la perspective et recadre
 //   3. corrige la balance des blancs et les niveaux
 
-// Remet 4 points dans l'ordre : haut-gauche, haut-droit, bas-droit, bas-gauche.
-export function orderCorners(pts) {
-  const bySum = [...pts].sort((a, b) => a.x + a.y - (b.x + b.y));
-  const byDiff = [...pts].sort((a, b) => a.y - a.x - (b.y - b.x));
-  return [bySum[0], byDiff[0], bySum[3], byDiff[3]];
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+export { orderCorners };
+
+// Ancienne interface, gardée pour compatibilité : tout passe par detectCorners.
+export function findByDifference(cv, src, emptyRef, { minFrac = 0.02 } = {}) {
+  return detectCorners(cv, src, emptyRef, { minFrac })?.corners || null;
 }
-
-function quadArea(q) {
-  let s = 0;
-  for (let i = 0; i < 4; i++) {
-    const a = q[i], b = q[(i + 1) % 4];
-    s += a.x * b.y - b.x * a.y;
-  }
-  return Math.abs(s) / 2;
-}
-
-function dist(a, b) {
-  return Math.hypot(a.x - b.x, a.y - b.y);
-}
-
-// Cherche le plus grand quadrilatère convexe dans une image binaire.
-function bestQuad(cv, bin, minArea) {
-  const contours = new cv.MatVector();
-  const hier = new cv.Mat();
-  cv.findContours(bin, contours, hier, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE);
-  let best = null;
-  let bestArea = minArea;
-  for (let i = 0; i < contours.size(); i++) {
-    const c = contours.get(i);
-    const area = cv.contourArea(c);
-    if (area > bestArea) {
-      const peri = cv.arcLength(c, true);
-      for (const eps of [0.02, 0.04, 0.06]) {
-        const approx = new cv.Mat();
-        cv.approxPolyDP(c, approx, eps * peri, true);
-        if (approx.rows === 4 && cv.isContourConvex(approx)) {
-          const pts = [];
-          for (let k = 0; k < 4; k++) pts.push({ x: approx.data32S[k * 2], y: approx.data32S[k * 2 + 1] });
-          best = pts;
-          bestArea = area;
-          approx.delete();
-          break;
-        }
-        approx.delete();
-      }
-      // Sinon : rectangle minimal englobant, si le contour est bien rectangulaire.
-      if (best === null || bestArea !== area) {
-        const rect = cv.minAreaRect(c);
-        const rArea = rect.size.width * rect.size.height;
-        if (rArea > 0 && area / rArea > 0.9 && area > bestArea) {
-          best = cv.RotatedRect.points(rect).map((p) => ({ x: p.x, y: p.y }));
-          bestArea = area;
-        }
-      }
-    }
-    c.delete();
-  }
-  contours.delete();
-  hier.delete();
-  return best;
-}
-
-// Méthode 1 : comparaison avec l'image du réceptacle vide (même cadrage).
-// Tout ce qui a changé = la photo, quelle que soit sa taille, et les bords
-// du réceptacle s'annulent. `emptyGray` : cv.Mat niveaux de gris, n'importe
-// quelle taille du moment que le cadrage est le même que `src`.
-export function findByDifference(cv, src, emptyGray, { minFrac = 0.02 } = {}) {
-  const maxSide = 900;
-  const scale = Math.min(1, maxSide / Math.max(src.cols, src.rows));
-  const size = new cv.Size(Math.round(src.cols * scale), Math.round(src.rows * scale));
-  const gray = new cv.Mat();
-  const ref = new cv.Mat();
-  cv.resize(src, gray, size, 0, 0, cv.INTER_AREA);
-  cv.cvtColor(gray, gray, cv.COLOR_RGBA2GRAY);
-  cv.resize(emptyGray, ref, size, 0, 0, cv.INTER_AREA);
-  cv.GaussianBlur(gray, gray, new cv.Size(7, 7), 0);
-  cv.GaussianBlur(ref, ref, new cv.Size(7, 7), 0);
-  const d = new cv.Mat();
-  cv.absdiff(gray, ref, d);
-  const bin = new cv.Mat();
-  cv.threshold(d, bin, 22, 255, cv.THRESH_BINARY);
-  const k = cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(9, 9));
-  cv.morphologyEx(bin, bin, cv.MORPH_CLOSE, k);
-  cv.morphologyEx(bin, bin, cv.MORPH_OPEN, k);
-  // Rebouche l'intérieur : une photo dont certaines zones ressemblent au fond
-  // reste un bloc plein.
-  const filled = cv.Mat.zeros(bin.rows, bin.cols, cv.CV_8UC1);
-  const contours = new cv.MatVector();
-  const hier = new cv.Mat();
-  cv.findContours(bin, contours, hier, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE);
-  let bestIdx = -1, bestArea = size.width * size.height * minFrac;
-  for (let i = 0; i < contours.size(); i++) {
-    const a = cv.contourArea(contours.get(i));
-    if (a > bestArea) { bestArea = a; bestIdx = i; }
-  }
-  let quad = null;
-  if (bestIdx >= 0) {
-    // Enveloppe convexe : comble les encoches là où la photo ressemble au fond.
-    const hull = new cv.Mat();
-    cv.convexHull(contours.get(bestIdx), hull, false, true);
-    const hv = new cv.MatVector();
-    hv.push_back(hull);
-    cv.drawContours(filled, hv, 0, new cv.Scalar(255), cv.FILLED);
-    hull.delete();
-    hv.delete();
-    quad = bestQuad(cv, filled, size.width * size.height * minFrac);
-  }
-  [gray, ref, d, bin, k, filled, contours, hier].forEach((m) => m.delete());
-  if (!quad) return null;
-  return orderCorners(quad.map((p) => ({ x: p.x / scale, y: p.y / scale })));
-}
-
-// Méthode 2 : contours de la photo dans `src` seule (cv.Mat RGBA). Null si rien.
-export function findPhotoCorners(cv, src, { minFrac = 0.03 } = {}) {
-  const maxSide = 900;
-  const scale = Math.min(1, maxSide / Math.max(src.cols, src.rows));
-  const small = new cv.Mat();
-  cv.resize(src, small, new cv.Size(Math.round(src.cols * scale), Math.round(src.rows * scale)), 0, 0, cv.INTER_AREA);
-  const gray = new cv.Mat();
-  cv.cvtColor(small, gray, cv.COLOR_RGBA2GRAY);
-  cv.GaussianBlur(gray, gray, new cv.Size(5, 5), 0);
-  const minArea = small.cols * small.rows * minFrac;
-  const maxArea = small.cols * small.rows * 0.98;
-  const kernel = cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(5, 5));
-
-  let quad = null;
-  // Essai 1 : contours (Canny), robuste quand le fond contraste un peu.
-  const edges = new cv.Mat();
-  for (const [lo, hi] of [[30, 90], [60, 180], [10, 40]]) {
-    cv.Canny(gray, edges, lo, hi);
-    cv.morphologyEx(edges, edges, cv.MORPH_CLOSE, kernel);
-    quad = bestQuad(cv, edges, minArea);
-    if (quad && quadArea(quad) < maxArea) break;
-    quad = null;
-  }
-  // Essai 2 : seuillage automatique (photo plus claire ou plus sombre que le fond).
-  if (!quad) {
-    const bin = new cv.Mat();
-    cv.threshold(gray, bin, 0, 255, cv.THRESH_BINARY + cv.THRESH_OTSU);
-    for (const invert of [false, true]) {
-      if (invert) cv.bitwise_not(bin, bin);
-      cv.morphologyEx(bin, bin, cv.MORPH_OPEN, kernel);
-      quad = bestQuad(cv, bin, minArea);
-      if (quad && quadArea(quad) < maxArea) break;
-      quad = null;
-    }
-    bin.delete();
-  }
-  edges.delete();
-  kernel.delete();
-  gray.delete();
-  small.delete();
-  if (!quad) return null;
-  return orderCorners(quad.map((p) => ({ x: p.x / scale, y: p.y / scale })));
+export function findPhotoCorners(cv, src, { minFrac = 0.02 } = {}) {
+  return detectCorners(cv, src, null, { minFrac })?.corners || null;
 }
 
 // Redresse : renvoie un nouveau cv.Mat avec la photo vue de face.
@@ -247,18 +104,16 @@ export function plausible(corners) {
 export function retouch(cv, src, options = {}) {
   let corners = options.corners || null;
   let method = corners ? 'coins connus' : null;
-  if (!corners && options.emptyGray) {
-    corners = findByDifference(cv, src, options.emptyGray);
-    method = 'différence avec le réceptacle vide';
-  }
-  if (!corners || !plausible(corners)) {
-    corners = findPhotoCorners(cv, src);
-    method = 'contours';
+  let score = null;
+  if (!corners) {
+    // options.emptyRef : réceptacle vide en couleur (RGBA) ou en gris.
+    const r = detectCorners(cv, src, options.emptyRef || options.emptyGray || null);
+    if (r) ({ corners, method, score } = r);
   }
   if (corners && !plausible(corners)) corners = null;
   if (!corners) method = 'aucun bord trouvé';
-  const mat = corners ? unwarp(cv, src, corners) : src.clone();
-  if (options.color === false) return { mat, corners, found: !!corners, method, params: null, why: [] };
+  const mat = corners ? unwarp(cv, src, corners) : copyMat(cv, src);
+  if (options.color === false) return { mat, corners, found: !!corners, method, score, params: null, why: [] };
 
   let params = { ...MANUAL_DEFAULTS, ...(options.params || {}) };
   let why = [];
@@ -272,7 +127,7 @@ export function retouch(cv, src, options = {}) {
     // Le bruit se mesure à pleine résolution, sur un carré central.
     const side = Math.min(500, mat.cols, mat.rows);
     const roi = mat.roi(new cv.Rect((mat.cols - side) >> 1, (mat.rows - side) >> 1, side, side));
-    const crop = roi.clone();
+    const crop = copyMat(cv, roi);
     roi.delete();
     m.noise = measure(crop.data, crop.cols).noise;
     crop.delete();
@@ -281,5 +136,5 @@ export function retouch(cv, src, options = {}) {
   autoColor(mat.data, { wbStrength: params.wb, levels: params.levels });
   saturate(mat.data, params.saturation);
   denoiseSharpen(cv, mat, params, Math.max(mat.cols, mat.rows) / 3000);
-  return { mat, corners, found: !!corners, method, params, why };
+  return { mat, corners, found: !!corners, method, score, params, why };
 }

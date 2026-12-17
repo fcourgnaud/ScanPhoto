@@ -29,7 +29,9 @@ Conseils :
 
 - HTML/JS sans étape de build. Retouche avec OpenCV.js (`@techstark/opencv-js` 4.12.0, chargé depuis jsDelivr).
 - `src/detector.js` : détection (mouvement, présence d'une photo, photo déjà prise) sur une image 64×48 en niveaux de gris.
-- `src/retouch.js` : coins, perspective, couleurs.
+- `src/corners.js` : détection des 4 coins. Plusieurs candidats (différence avec le réceptacle vide, contours, seuillage), puis une droite ajustée sur chaque bord et des coins au sous-pixel. Les bords déjà visibles dans le réceptacle vide (cadre, bord du fond noir) sont ignorés.
+- `bench/` : banc d'essai de scènes réalistes (ombres, reflets, marge blanche, coins arrondis, photo sombre, exposition qui change, téléphone qui a bougé). `node bench/run.mjs 60` donne la précision.
+- `src/retouch.js` : perspective, couleurs.
 - `src/store.js` : stockage IndexedDB. `src/zip.js` : export zip.
 - Tests : `npm install && npm test`. Serveur local : `npm start` puis http://localhost:8080 (la caméra demande https ou localhost).
 

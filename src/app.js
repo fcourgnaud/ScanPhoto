@@ -187,25 +187,23 @@ async function runRetouch(canvas, extra = {}) {
   const { cv } = await loadCv();
   const w = canvas.width, h = canvas.height;
   const src = cv.matFromImageData(canvas.getContext('2d').getImageData(0, 0, w, h));
-  let emptyGray = null;
+  // Réceptacle vide en couleur : la détection compare les 3 couleurs.
+  let emptyMat = null;
   const ref = extra.emptyRef;
   if (ref && Math.abs(ref.width / ref.height - w / h) < 0.01) {
-    const e = cv.matFromImageData(ref.getContext('2d').getImageData(0, 0, ref.width, ref.height));
-    emptyGray = new cv.Mat();
-    cv.cvtColor(e, emptyGray, cv.COLOR_RGBA2GRAY);
-    e.delete();
+    emptyMat = cv.matFromImageData(ref.getContext('2d').getImageData(0, 0, ref.width, ref.height));
   }
   try {
-    const res = retouch(cv, src, { emptyGray, corners: extra.corners, ...retouchOptions() });
+    const res = retouch(cv, src, { emptyRef: emptyMat, corners: extra.corners, ...retouchOptions() });
     const out = document.createElement('canvas');
     out.width = res.mat.cols;
     out.height = res.mat.rows;
     out.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(res.mat.data), res.mat.cols, res.mat.rows), 0, 0);
     res.mat.delete();
-    return { blob: await toJpeg(out, 0.92), found: res.found, corners: res.corners, method: res.method, params: res.params, why: res.why, usedRef: !!emptyGray };
+    return { blob: await toJpeg(out, 0.92), found: res.found, corners: res.corners, method: res.method, params: res.params, why: res.why, usedRef: !!emptyMat, score: res.score };
   } finally {
     src.delete();
-    emptyGray?.delete();
+    emptyMat?.delete();
   }
 }
 
@@ -236,7 +234,7 @@ async function processImage(img) {
   if (settings.retouchOn) {
     try {
       const r = await runRetouch(c, { emptyRef });
-      Object.assign(scan, { retouched: r.blob, found: r.found, corners: r.corners, method: r.method, params: r.params, why: r.why });
+      Object.assign(scan, { retouched: r.blob, found: r.found, corners: r.corners, method: r.method, score: r.score, params: r.params, why: r.why });
       // Diagnostic : image du réceptacle vide utilisée (ou pourquoi elle ne l'a pas été).
       scan.refNote = !emptyRef ? 'pas de calibration' : r.usedRef ? 'utilisée' : 'ignorée : cadrage différent (' +
         `${emptyRef.width}×${emptyRef.height} contre ${w}×${h})`;
@@ -389,8 +387,8 @@ async function diagnosticImage(s) {
     ctx.fillStyle = '#ff2e7e';
     for (const p of s.corners) ctx.fillRect(p.x * k - 6, p.y * k - 6, 12, 12);
   }
-  const lines = [`Méthode : ${s.method || 'inconnue'}`, `Réceptacle vide : ${s.refNote || 'inconnu'}`, `Image : ${s.w}×${s.h}`];
-  ctx.font = '22px system-ui, sans-serif';
+  const lines = [`Méthode : ${s.method || 'inconnue'}${s.score != null ? ` (bords confirmés à ${Math.round(s.score * 100)} %)` : ''}`, `Réceptacle vide : ${s.refNote || 'inconnu'}`, `Image : ${s.w}×${s.h}`];
+  ctx.font = `${Math.max(14, Math.round(c.width / 45))}px system-ui, sans-serif`;
   ctx.fillStyle = '#000a';
   ctx.fillRect(0, 0, c.width, 34 * lines.length + 12);
   ctx.fillStyle = '#fff';
@@ -412,7 +410,7 @@ async function zipAll() {
     if (s.emptyRef) files.push({ name: `diagnostic/${base}-receptacle-vide.jpg`, data: await bytes(s.emptyRef) });
   }
   files.push({ name: 'diagnostic/infos.json', data: new TextEncoder().encode(JSON.stringify(scans.map((s) => ({
-    fichier: fileBase(s), methode: s.method, receptacleVide: s.refNote, coins: s.corners, taille: [s.w, s.h], reglages: s.params, analyse: s.why,
+    fichier: fileBase(s), methode: s.method, confiance: s.score, receptacleVide: s.refNote, coins: s.corners, taille: [s.w, s.h], reglages: s.params, analyse: s.why,
   })), null, 2)) });
   download(new Blob([makeZip(files)], { type: 'application/zip' }), `scans-${Date.now()}.zip`);
   $('gal-msg').textContent = `${scans.length} scans dans le zip (avec un dossier diagnostic).`;
