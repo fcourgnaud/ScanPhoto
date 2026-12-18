@@ -1,72 +1,66 @@
-# Support de scan imprimable (hauteur unique, Bambu Lab H2C)
+# Boîte de scan noire anti-reflets (Bambu Lab H2C)
 
-![Aperçu](apercu.png)
+![Aperçu (paroi avant retirée)](apercu.png)
 
-Une seule hauteur pour tous les formats, du 9×13 au 15×20 : la photo se pose à peu près au
-centre de la base noire, et l'app la trouve et la recadre. Le téléphone est posé **à plat,
-écran vers le haut**, sur un plateau percé d'une fenêtre : l'objectif filme à travers, et le bloc
-photo se loge dans la fenêtre, donc le téléphone reste à plat.
+Une boîte fermée, entièrement en **PLA noir mat**. Le téléphone est posé à plat sur le toit, écran
+vers le haut, l'objectif au-dessus d'un orifice. La lumière entre seulement par une bande de
+fenêtres de 4 cm au pied des parois, et on glisse les photos par la grande ouverture avant.
+La hauteur est unique pour tous les formats, et l'app trouve et recadre la photo.
+
+Encombrement : 264 × 232 × 212 mm (avant : 300 × 244 × 245).
+
+## Pourquoi il n'y a plus de reflets
+
+Une photo brillante se comporte comme un miroir. L'objectif voit, dans la photo, ce qui se trouve
+au-dessus d'elle : le toit et le haut des parois. Comme ils sont noirs, le reflet est noir.
+
+Un point de la photo situé à `x` du centre reflète la paroi (à `W` du centre) à la hauteur
+`h = (W − x) × H / x`. Les fenêtres sont plus basses que la plus petite de ces hauteurs, donc
+aucune photo ne peut les refléter :
+
+| Format | Horizontal | Vertical |
+|---|---|---|
+| 9×13 | ✅ | ✅ |
+| 10×15 | ✅ | ✅ |
+| 13×18 | ✅ | ✅ (juste : bien centrer) |
+| 15×20 | ✅ (bien centrer) | ❌ ne tient pas dans l'image à cette hauteur |
+
+Pour le 15×20 vertical, il faut monter `H` à 230 dans le `.scad` : la boîte grandit d'autant.
 
 ## Pièces (dossier `stl/`)
 
-| Fichier | Qté | Matière | Dimensions |
-|---|---|---|---|
-| `base.stl` | 1 | PLA **noir mat** | 300 × 244 × 4 mm (+ tenons) |
-| `montant.stl` | 4 | au choix | carré 22 × 22 × 228 mm, imprimé debout (H = 230) |
-| `montant_H300.stl` | 4, seulement si besoin | au choix | carré 22 × 22 × 298 mm (H = 300, voir « Photos verticales ») |
-| `plateau_tel.stl` | 1 | au choix | 300 × 244 mm, déjà retourné pour l'impression |
-| `butee.stl` | 3 ou 4 | au choix | calent le téléphone dans la grille de trous |
-
-Emboîtements carrés (tenons 12 × 12 mm) avec **0,2 mm de jeu par côté** ; ergots des butées Ø5 dans des trous Ø5,4.
-
-Impression : 0,2 mm, 3 parois, 15 % de remplissage, **sans supports**. Toutes les pièces tiennent
-sur le plateau de la H2C en buse unique (≤ 300 mm). Le dessus de la base doit rester **uni**
-(pas de texte, pas de motif) : c'est le fond que l'app compare d'un scan à l'autre.
-
-## Hauteur choisie : 230 mm (dessus de la photo → dos du téléphone)
-
-Hypothèse : objectif principal standard (24 à 26 mm équivalent) → champ ≈ 1,33 H × 1,0 H en 4:3,
-1,33 H × 0,75 H si Safari donne un flux 16:9.
-
-| | Champ à 230 mm | 15×20 | 9×13 |
-|---|---|---|---|
-| Flux 4:3 | 306 × 230 mm | marge ~5 cm / 4 cm | ~16 % de l'image |
-| Flux 16:9 | 306 × 172 mm | marge ~5 cm / 1 cm | ~21 % de l'image |
-
-Environ 13 pixels par mm (≈ 330 dpi) en 12 Mpx, quel que soit le format. 230 mm est au-dessus de
-la distance minimale de mise au point des iPhone Pro (~20 cm). La hauteur est un paramètre (`H`)
-de `support_scan.scad` si un téléphone demande autre chose.
-
-## Photos verticales et horizontales
-
-La photo peut être posée dans les deux sens : l'app la trouve et la sort dans le sens où elle a été posée.
-Le côté court de l'image doit alors contenir le grand côté de la photo.
-
-| Flux caméra | H = 230 (montants normaux) | H = 300 (`montant_H300`) |
+| Fichier | Qté | Dimensions |
 |---|---|---|
-| 4:3 (ce que l'app demande) | tous les formats, dans les deux sens (15×20 vertical : ~1,3 cm de marge) | tous, dans les deux sens |
-| 16:9 (possible sur Safari iPhone) | vertical jusqu'au 10×15 ; 13×18 et 15×20 en horizontal seulement | tous, dans les deux sens |
-| Résolution | ~13 px/mm (~330 dpi) | ~10 px/mm (~255 dpi) |
+| `fond.stl` | 1 | 264 × 232 × 6 : dessus **uni**, c'est le fond que l'app compare |
+| `toit.stl` | 1 | 264 × 232 × 6, orifice 46 × 46 mm, grille de trous borgnes pour les butées |
+| `paroi_avant.stl` | 1 | ouverture 224 × 40 mm pour glisser les photos |
+| `paroi_arriere.stl` | 1 | 2 fenêtres de 40 mm de haut |
+| `paroi_cote.stl` | **2** | 2 fenêtres de 40 mm de haut |
+| `butee.stl` | 3 ou 4 | calent le téléphone sur le toit |
 
-Conseil : commencer avec H = 230. Si l'app indique un flux 16:9 et que tu scannes des grands
-formats en vertical, il suffit de réimprimer les 4 montants `montant_H300` : base et plateau ne changent pas.
-La base noire couvre largement la zone où l'on pose les photos ; ce qui est visible autour (table, pied
-des montants) ne gêne pas, puisque c'est présent à la calibration.
+Toutes les pièces s'impriment **à plat, sans supports**, en PLA noir mat (0,2 mm, 3 parois, 15 %).
+Les parois s'emboîtent dans des rainures du fond et du toit, avec **0,2 mm de jeu par côté**.
 
-## Montage et réglage
+## Éclairage
 
-1. Emboîter les 4 montants sur les tenons de la base, puis le plateau sur les montants.
-   Une fois le réglage validé, une goutte de colle dans chaque emboîtement rend l'ensemble rigide
-   (si le téléphone bouge après la calibration, il faut recalibrer).
-2. Ouvrir l'app, lancer la caméra, poser le téléphone écran vers le haut, objectif au-dessus de la
-   fenêtre, côté long du téléphone dans le sens de la longueur de la base.
-3. Glisser le téléphone jusqu'à ce que l'image soit centrée sur la base, puis piquer 3 butées contre
-   ses bords. Une butée retournée décale sa face de 5 mm.
-4. Base vide, toucher **Réceptacle vide**.
-5. Poser les photos à peu près au centre, dans n'importe quel sens (encoches en V au bord de la base = axes). Éclairer **de côté** :
-   l'avant et l'arrière sont ouverts.
+- Éteins le plafonnier et place 2 à 4 lampes autour de la boîte, à la hauteur des fenêtres.
+  Un ruban LED posé autour du pied de la boîte marche aussi.
+- Pour une lumière plus douce, colle du **papier calque** sur les fenêtres, côté extérieur.
+- La lumière arrive assez rasante : ça peut faire ressortir le grain du papier. Si c'est gênant,
+  la solution des pros est la **polarisation croisée** : un film polarisant sur les fenêtres et un
+  filtre polarisant à pince sur l'objectif, tourné pour éteindre le reflet.
+- Pour aller plus loin dans le noir, colle du **velours ou de la feutrine noire adhésive** sous le toit.
+
+## Montage
+
+1. Glisser les 4 parois dans les rainures du fond : d'abord les deux côtés, puis l'arrière et l'avant entre eux.
+2. Poser le toit : ses rainures coiffent le haut des parois.
+3. Poser le téléphone sur le toit, objectif au-dessus de l'orifice. Le téléphone doit **recouvrir
+   entièrement** l'orifice, sinon la lumière de la pièce entre par là.
+4. Centrer l'image dans l'app, puis piquer 3 butées dans la grille contre le téléphone.
+5. Boîte vide, toucher **Réceptacle vide**. Glisser ensuite les photos par l'avant, à peu près au centre.
 
 ## Modifier
 
-`support_scan.scad` est paramétrique (OpenSCAD) : hauteur `H`, jeu d'emboîtement, fenêtre, entraxes.
-Choisir `piece`, F6, exporter en STL.
+`boite_scan.scad` est paramétrique (OpenSCAD) : hauteur `H`, intérieur `IX` / `IY`, hauteur des
+fenêtres, taille de l'orifice et jeu. Choisir `piece`, F6, exporter en STL.
