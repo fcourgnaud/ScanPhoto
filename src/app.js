@@ -1,9 +1,9 @@
-import { SceneWatcher, STATES, DEFAULTS, rgbaToGray } from './detector.js?v=20261218b';
-import { retouch } from './retouch.js?v=20261218b';
-import { addScan, listScans, deleteScan, clearScans, putScan } from './store.js?v=20261218b';
-import { MANUAL_DEFAULTS } from './enhance.js?v=20261218b';
-import { makeZip } from './zip.js?v=20261218b';
-import { openAlbum } from './album.js?v=20261218b';
+import { SceneWatcher, STATES, DEFAULTS, rgbaToGray } from './detector.js?v=20261218c';
+import { retouch } from './retouch.js?v=20261218c';
+import { addScan, listScans, deleteScan, clearScans, putScan } from './store.js?v=20261218c';
+import { MANUAL_DEFAULTS } from './enhance.js?v=20261218c';
+import { makeZip } from './zip.js?v=20261218c';
+import { openAlbum } from './album.js?v=20261218c';
 
 const $ = (id) => document.getElementById(id);
 const video = $('video');
