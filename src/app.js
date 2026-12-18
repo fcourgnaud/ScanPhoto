@@ -552,6 +552,7 @@ $('btn-start').addEventListener('click', async () => {
     await startCamera();
     $('start').hidden = true;
     $('controls').hidden = false;
+    $('btn-close-camera').hidden = false;
     applyDebug();
     setStatus(LABELS[STATES.CALIBRATION], STATES.CALIBRATION);
     loadCv().catch(() => {});
@@ -560,6 +561,26 @@ $('btn-start').addEventListener('click', async () => {
       e.name === 'NotAllowedError' ? "L'accès à la caméra a été refusé. Autorise-le dans les réglages du navigateur." : e.message;
     $('start-error').hidden = false;
   }
+});
+
+// Fermer la caméra et revenir au menu de départ. Les scans et la
+// calibration du réceptacle sont gardés.
+function stopCamera() {
+  stream?.getTracks().forEach((t) => t.stop());
+  stream = null;
+  imageCapture = null;
+  video.srcObject = null;
+  try { wakeLock?.release(); } catch {}
+  wakeLock = null;
+  showProgress(null);
+  $('controls').hidden = true;
+  $('btn-close-camera').hidden = true;
+  $('start').hidden = false;
+  applyDebug();
+  setStatus('Prêt');
+}
+$('btn-close-camera').addEventListener('click', () => {
+  if (!busy) stopCamera();
 });
 
 $('file-input').addEventListener('change', async (e) => {
