@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg">
 <link rel="apple-touch-icon" href="icon.svg">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=20261218b">
 </head>
 <body>
 <main id="camera-view">
@@ -32,9 +32,11 @@
     <label class="secondary file">Ou importer des photos<input id="file-input" type="file" accept="image/*" multiple></label>
     <button id="btn-start-album" class="secondary">Voir mes scans et créer un album</button>
     <p id="start-error" class="error" hidden></p>
+    <p class="hint">Version du 18/12 (bouton ✕ pour fermer la caméra)</p>
   </div>
 
   <footer class="bottom" hidden id="controls">
+    <button id="btn-stop">✕ Fermer</button>
     <button id="btn-calibrate">Réceptacle vide</button>
     <button id="btn-pause">Pause</button>
     <button id="btn-shoot" aria-label="Prendre maintenant" class="shutter"></button>
@@ -141,6 +143,6 @@
 </dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@techstark/opencv-js@4.12.0-release.1/dist/opencv.js" async id="cv-script"></script>
-<script type="module" src="src/app.js"></script>
+<script type="module" src="src/app.js?v=20261218b"></script>
 </body>
 </html>

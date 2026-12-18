@@ -10,7 +10,7 @@
 // l'imprimeur (elles viennent de ses gabarits ou calculateurs) : l'app le
 // signale à l'utilisateur.
 
-import { FORMATS } from './layout.js';
+import { FORMATS } from './layout.js?v=20261218b';
 
 export const PRINTERS = {
   defaut: {

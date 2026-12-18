@@ -1,5 +1,5 @@
-import { copyMat, detectCorners, orderCorners } from './corners.js';
-import { MANUAL_DEFAULTS, measure, decide, saturate, denoiseSharpen } from './enhance.js';
+import { copyMat, detectCorners, orderCorners } from './corners.js?v=20261218b';
+import { MANUAL_DEFAULTS, measure, decide, saturate, denoiseSharpen } from './enhance.js?v=20261218b';
 
 // Retouche automatique avec OpenCV.js (objet `cv` passé en paramètre).
 //   1. trouve les 4 coins de la photo papier

@@ -1,9 +1,9 @@
-import { SceneWatcher, STATES, DEFAULTS, rgbaToGray } from './detector.js';
-import { retouch } from './retouch.js';
-import { addScan, listScans, deleteScan, clearScans, putScan } from './store.js';
-import { MANUAL_DEFAULTS } from './enhance.js';
-import { makeZip } from './zip.js';
-import { openAlbum } from './album.js';
+import { SceneWatcher, STATES, DEFAULTS, rgbaToGray } from './detector.js?v=20261218b';
+import { retouch } from './retouch.js?v=20261218b';
+import { addScan, listScans, deleteScan, clearScans, putScan } from './store.js?v=20261218b';
+import { MANUAL_DEFAULTS } from './enhance.js?v=20261218b';
+import { makeZip } from './zip.js?v=20261218b';
+import { openAlbum } from './album.js?v=20261218b';
 
 const $ = (id) => document.getElementById(id);
 const video = $('video');
@@ -579,9 +579,9 @@ function stopCamera() {
   applyDebug();
   setStatus('Prêt');
 }
-$('btn-close-camera').addEventListener('click', () => {
-  if (!busy) stopCamera();
-});
+for (const id of ['btn-close-camera', 'btn-stop']) {
+  $(id).addEventListener('click', () => { busy = false; stopCamera(); });
+}
 
 $('file-input').addEventListener('change', async (e) => {
   const files = [...e.target.files];

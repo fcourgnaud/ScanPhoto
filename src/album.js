@@ -1,10 +1,10 @@
 // Onglet Album : aperçu des pages et export prêt à imprimer, adapté à
 // l'imprimeur choisi (ou composition par défaut).
-import { layoutBook, BOOK_DEFAULTS } from './layout.js';
-import { PRINTERS, finalPageCount, toSpreads } from './printers.js';
-import { makePdf } from './pdf.js';
-import { makeZip } from './zip.js';
-import { listScans } from './store.js';
+import { layoutBook, BOOK_DEFAULTS } from './layout.js?v=20261218b';
+import { PRINTERS, finalPageCount, toSpreads } from './printers.js?v=20261218b';
+import { makePdf } from './pdf.js?v=20261218b';
+import { makeZip } from './zip.js?v=20261218b';
+import { listScans } from './store.js?v=20261218b';
 
 const $ = (id) => document.getElementById(id);
 const PRINT_DPI = 300;
