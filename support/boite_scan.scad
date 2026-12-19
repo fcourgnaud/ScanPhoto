@@ -12,7 +12,7 @@
 //  - Tout ce qui est au-dessus (parois hautes, toit, téléphone) est noir : c'est ce que la
 //    photo reflète, donc on ne voit que du noir.
 
-piece = "assemblage"; // [assemblage, fond, toit, paroi_avant, paroi_arriere, paroi_cote, butee]
+piece = "assemblage"; // [assemblage, fond, toit, paroi_avant, paroi_arriere, paroi_cote]
 
 $fn = 48;
 jeu = 0.2;              // jeu d'emboîtement par côté
@@ -44,7 +44,6 @@ pilier  = 12;           // largeur des piliers entre fenêtres
 // ---------- Toit ----------
 orifice_x = 46;         // orifice de l'objectif : le téléphone doit le recouvrir entièrement
 orifice_y = 46;
-trou_d = 5.4; pas = 10; // grille de trous pour les butées (ergots Ø5)
 
 echo(str("Encombrement : ", EX, " x ", EY, " x ", fond_ep + paroi_h - 2*rd + toit_ep, " mm"));
 
@@ -78,13 +77,6 @@ module toit() {
     // orifice objectif, évasé côté intérieur
     translate([0,0,-1]) linear_extrude(toit_ep + 2, scale=[(orifice_x+8)/orifice_x, (orifice_y+8)/orifice_y])
       square([orifice_x, orifice_y], center=true);
-    // grille de trous borgnes pour les butées (ne traversent pas : pas de fuite de lumière)
-    for (i=[-12:12], j=[-10:10]) {
-      x = i*pas; y = j*pas;
-      if (abs(x) < IX/2 - 8 && abs(y) < IY/2 - 8
-          && !(abs(x) < orifice_x/2 + 10 && abs(y) < orifice_y/2 + 10))
-        translate([x, y, -1]) cylinder(d=trou_d, h=1 + 4.5, $fn=20);
-    }
     // repères de centre sur le dessus (face contre le plateau d'impression)
     for (r=[0,90]) rotate(r) translate([0,0,-0.01]) linear_extrude(0.6) square([0.8, EY - 20], center=true);
   }
@@ -105,13 +97,6 @@ module paroi_avant()   { paroi(IX - 2*jeu, 1); }            // une grande ouvert
 module paroi_arriere() { paroi(IX - 2*jeu, 2); }
 module paroi_cote()    { paroi(IY + 2*t - 2*jeu, 2); }       // à imprimer 2 fois
 
-// ---------------- BUTÉE ----------------
-module butee() {
-  bl = 26; bw = 10; bh = 10;
-  translate([-bl/2, -2.5, 0]) cube([bl, bw, bh]);
-  for (x=[-pas/2, pas/2]) translate([x, 0, bh]) cylinder(d=trou_d - 2*jeu, h=4, $fn=20);
-}
-
 // ---------------- ASSEMBLAGE (aperçu, paroi avant retirée) ----------------
 module debout(L) { rotate([90,0,0]) translate([-L/2, -rd, -t/2]) children(); }
 module assemblage(avec_avant=false) {
@@ -131,4 +116,3 @@ if (piece == "toit") toit();
 if (piece == "paroi_avant") paroi_avant();
 if (piece == "paroi_arriere") paroi_arriere();
 if (piece == "paroi_cote") paroi_cote();
-if (piece == "butee") rotate([180,0,0]) translate([0,0,-10]) butee();

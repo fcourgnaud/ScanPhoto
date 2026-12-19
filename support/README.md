@@ -32,11 +32,10 @@ Pour le 15×20 vertical, il faut monter `H` à 230 dans le `.scad` : la boîte g
 | Fichier | Qté | Dimensions |
 |---|---|---|
 | `fond.stl` | 1 | 264 × 232 × 6 : dessus **uni**, c'est le fond que l'app compare |
-| `toit.stl` | 1 | 264 × 232 × 6, orifice 46 × 46 mm, grille de trous borgnes pour les butées |
+| `toit.stl` | 1 | 264 × 232 × 6, dessus lisse, orifice 46 × 46 mm |
 | `paroi_avant.stl` | 1 | ouverture 224 × 40 mm pour glisser les photos |
 | `paroi_arriere.stl` | 1 | 2 fenêtres de 40 mm de haut |
 | `paroi_cote.stl` | **2** | 2 fenêtres de 40 mm de haut |
-| `butee.stl` | 3 ou 4 | calent le téléphone sur le toit |
 
 Toutes les pièces s'impriment **à plat, sans supports**, en PLA noir mat (0,2 mm, 3 parois, 15 %).
 Les parois s'emboîtent dans des rainures du fond et du toit, avec **0,2 mm de jeu par côté**.
@@ -57,7 +56,7 @@ Les parois s'emboîtent dans des rainures du fond et du toit, avec **0,2 mm de j
 2. Poser le toit : ses rainures coiffent le haut des parois.
 3. Poser le téléphone sur le toit, objectif au-dessus de l'orifice. Le téléphone doit **recouvrir
    entièrement** l'orifice, sinon la lumière de la pièce entre par là.
-4. Centrer l'image dans l'app, puis piquer 3 butées dans la grille contre le téléphone.
+4. Centrer l'image dans l'app (les deux rainures fines en croix sur le toit marquent le centre).
 5. Boîte vide, toucher **Réceptacle vide**. Glisser ensuite les photos par l'avant, à peu près au centre.
 
 ## Modifier
